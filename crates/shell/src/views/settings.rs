@@ -290,7 +290,12 @@ fn rows(l: &mut List, p: Page) {
             l.section("Windows");
             l.switch(tr("Start with Windows"), "", st.autostart, Act::Autostart(!st.autostart));
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
-            l.toggle(tr("Step aside for games"), tr("Hides everything and lets go of the keyboard while a game is full screen"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
+            l.toggle(
+                tr("Step aside for games"),
+                tr("Hides the bar and lets go of the keyboard while a game is full screen. The volume keys stay if another screen shows the bar."),
+                cfg.games.step_aside,
+                |c| c.games.step_aside ^= true,
+            );
             match crate::search::argus(st) {
                 Some(_) => l.toggle(tr("Argus as the Task Manager"), tr("Opens it wherever Smooth offers the Task Manager"), cfg.general.argus, |c| c.general.argus ^= true),
                 None => get(l, tr("Argus as the Task Manager"), tr("A free program by others, with history and temperatures. winget installs it"), ARGUS, tr("Install"), Act::Install(ARGUS)),

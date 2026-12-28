@@ -99,6 +99,16 @@ impl Side {
     }
 }
 
+/// Whether the pill comes out to say something. Over a game or a video only the volume is worth it, and not
+/// even that when a bar on another screen shows it.
+pub fn worth_it(volume: bool, other: bool, full: bool, elsewhere: bool) -> bool {
+    if full {
+        volume && !elsewhere
+    } else {
+        volume || other
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct Shown {
     pub panel: Option<Panel>,
@@ -1047,6 +1057,13 @@ mod tests {
         assert_eq!(to(2400, 200), (2400, 200));
         assert_eq!(to(-9000, -9000), (1920 + 240 - 976, -48));
         assert_eq!(to(9000, 9000), (3840 - 240, 1080 - 144));
+    }
+    #[test]
+    fn the_volume_stays_off_a_game_when_another_screen_shows_it() {
+        assert!(!worth_it(true, true, true, true), "the game is left alone");
+        assert!(worth_it(true, false, true, false), "there is no other place");
+        assert!(!worth_it(false, true, true, false), "a message can wait");
+        assert!(worth_it(true, false, false, true) && worth_it(false, true, false, true), "the other screen shows both");
     }
     #[test]
     fn the_bar_leaves_only_when_nobody_needs_it() {
