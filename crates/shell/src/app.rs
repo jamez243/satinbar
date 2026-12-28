@@ -2,7 +2,7 @@
 //! what the change touched. Between events it sleeps.
 use crate::icons::FACE;
 use crate::jobs::{self, Link, Loader, Msg};
-use crate::overlay::{in_the_middle, Overlay, Panel, Scene, Shown, Side, Slot};
+use crate::overlay::{in_the_middle, worth_it, Overlay, Panel, Scene, Shown, Side, Slot};
 use crate::state::*;
 use crate::surface::{Place, Poke, LEAP};
 use crate::update::Answer;
@@ -1395,19 +1395,9 @@ impl App {
 
     /// Hide the taskbar, take the keys: whatever the settings say.
     pub fn take_over(&mut self) {
+        self.take_keys();
         let g = &self.st.cfg.general;
         let on = !self.run.trial;
-        keys::WIN.store(on && g.win_key, Relaxed);
-        keys::ALT_TAB.store(on && g.alt_tab, Relaxed);
-        keys::VOLUME.store(on && g.media_keys, Relaxed);
-        // The list of Windows does the job when ours has nothing to show.
-        let clips = g.clips_key && self.st.cfg.feeds.clipboard;
-        keys::CLIPS.store(on && clips, Relaxed);
-        if on && !self.game && (g.win_key || g.alt_tab || g.media_keys || clips) {
-            keys::start(self.link.post(Msg::Key));
-        } else {
-            keys::stop();
-        }
         if on && g.replace_taskbar {
             taskbar::hide();
             self.after(Tick::Cover, 500);
@@ -1420,6 +1410,28 @@ impl App {
             self.st.tray.clear();
         }
         self.reserve();
+    }
+    /// The keys the settings ask for. A game has them all to itself, except for the volume while a bar on
+    /// another screen can show it: Windows would put its bubble over the game.
+    fn take_keys(&self) {
+        let g = &self.st.cfg.general;
+        let on = !self.run.trial && !self.game;
+        // The list of Windows does the job when ours has nothing to show.
+        let clips = g.clips_key && self.st.cfg.feeds.clipboard;
+        let volume = !self.run.trial && (!self.game || self.elsewhere());
+        let want = [(&keys::WIN, on && g.win_key), (&keys::ALT_TAB, on && g.alt_tab), (&keys::VOLUME, volume && g.media_keys), (&keys::CLIPS, on && clips)];
+        for (key, on) in want {
+            key.store(on, Relaxed);
+        }
+        if want.iter().any(|k| k.1) {
+            keys::start(self.link.post(Msg::Key));
+        } else {
+            keys::stop();
+        }
+    }
+    /// Is there a bar on a screen that nothing covers?
+    fn elsewhere(&self) -> bool {
+        self.bars().any(|s| !self.covered.contains(&s.m.id))
     }
     /// Keep maximised windows off the bar, or keep an eye on whether they reach it.
     fn reserve(&mut self) {
@@ -1560,11 +1572,14 @@ impl App {
             self.mode(|c| c.play(playing));
         }
         let game = playing && aside;
+        let moved = std::mem::replace(&mut self.covered, covered) != self.covered;
         if game != self.game {
             self.game = game;
             if game {
                 self.close(false);
+                // Whatever was held down is forgotten.
                 keys::stop();
+                self.take_keys();
             } else {
                 self.take_over();
             }
@@ -1572,10 +1587,12 @@ impl App {
                 s.vanish(game && !self.stays());
             }
             self.dirty |= topic::CLOCK;
+        } else if game && moved {
+            self.take_keys();
         }
         if let Some(m) = self.revealed {
             // Shown by the pointer at the edge; hidden again once the pointer is elsewhere.
-            let near = !covered.contains(&m) && self.bars().any(|s| s.m.id == m && self.near(s));
+            let near = !self.covered.contains(&m) && self.bars().any(|s| s.m.id == m && self.near(s));
             let busy = self.shown.panel.is_some() || self.shown.menu.is_some() || !matches!(self.grab, crate::input::Grab::None);
             if !near && !busy {
                 self.revealed = None;
@@ -1583,7 +1600,6 @@ impl App {
                 self.after(Tick::Look, 400);
             }
         }
-        self.covered = covered;
         self.aside();
     }
     /// Show as much of the bar on each screen as is wanted there.
@@ -1627,14 +1643,15 @@ impl App {
             }
         }
     }
-    /// Has the pill something to say that is worth coming out for? Over a video only the volume is.
+    /// Has the pill something to say that is worth coming out for?
     fn news(&self, full: bool) -> bool {
         let (st, now) = (&self.st, Instant::now());
         let secs = Duration::from_secs(st.cfg.alerts.seconds as u64);
         // A code is offered for longer than anyone wants the pill in the way.
         let code = st.code.as_ref().is_some_and(|c| c.until > now && (c.copied || c.until - now + secs > CODE));
         let shot = st.shot.is_some_and(|s| s.until > now);
-        st.volume_until.is_some_and(|t| t > now) || !full && (shot || st.toast.as_ref().is_some_and(|t| t.until > now) || code)
+        let volume = st.volume_until.is_some_and(|t| t > now);
+        worth_it(volume, shot || st.toast.as_ref().is_some_and(|t| t.until > now) || code, full, self.elsewhere())
     }
     /// Where the pointer is on the desktop. Automatic checks only pretend to have one.
     pub fn pointer(&self) -> (i32, i32) {

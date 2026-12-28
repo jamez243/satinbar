@@ -407,6 +407,16 @@ mod tests {
         assert_eq!(m.step(0x41, true, &ALL), Verdict::default(), "just the letter a");
     }
     #[test]
+    fn a_game_keeps_all_but_the_volume_keys() {
+        let game = On { win: false, alt_tab: false, clips: false, ..ALL };
+        let v = run(&mut Machine::default(), &game, &[(LWIN, true), (0x56, true), (0x56, false), (LWIN, false), (ALT, true), (TAB, true), (TAB, false), (ALT, false), (0x57, true)]);
+        assert!(v.iter().all(|v| *v == Verdict::default()));
+        // With W held down, as one does.
+        let v = run(&mut Machine::default(), &game, &[(0x57, true), (VK_VOLUME_UP.0, true), (VK_VOLUME_UP.0, false), (0x57, false)]);
+        assert_eq!(v[1], Verdict { swallow: true, mask: false, key: Some(Key::VolumeUp) });
+        assert!(v[2].swallow && !v[0].swallow && !v[3].swallow);
+    }
+    #[test]
     fn everything_off_changes_nothing() {
         let off = On { win: false, alt_tab: false, volume: false, clips: false, switching: false };
         let v = run(&mut Machine::default(), &off, &[(LWIN, true), (0x31, true), (0x56, true), (LWIN, false), (ALT, true), (TAB, true), (ALT, false), (VK_VOLUME_UP.0, true)]);
