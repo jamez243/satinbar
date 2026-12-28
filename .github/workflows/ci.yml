@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # So a check that GitHub never started can be started by hand.
+  workflow_dispatch:
 
 permissions:
   contents: read
