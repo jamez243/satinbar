@@ -22,10 +22,17 @@ scale, cut = start.width / 1920, 1180
 desktop = start.copy()
 left = round(cut * scale)
 desktop.paste(quick.crop((left, 0, quick.width, quick.height)), (left, 0))
-save(desktop, "desktop", 2400)
+save(desktop.crop((0, round(170 * scale), desktop.width, desktop.height)), "desktop", 2400)
 
+# The bar in two halves, one above the other, so that it can be read on a page.
 bar = load("bar-music")
-save(bar.crop((0, bar.height - round(76 * bar.width / 1920), bar.width, bar.height)), "bar", 2880)
+unit = bar.width / 1920
+strip = bar.crop((0, bar.height - round(66 * unit), bar.width, bar.height))
+half, gap = round(952 * unit), round(14 * unit)
+halves = Image.new("RGBA", (half, strip.height * 2 + gap))
+halves.paste(strip.crop((round(16 * unit), 0, round(16 * unit) + half, strip.height)), (0, 0))
+halves.paste(strip.crop((strip.width - half, 0, strip.width, strip.height)), (0, strip.height + gap))
+save(halves, "bar", 1920)
 
 for name, width in {
     "arrange": 1640, "scene-start-beside-calm:start": 1520, "home-busy:home": 1000, "quick-own:quick": 800, "mixer": 800, "calendar": 800,
@@ -34,5 +41,5 @@ for name, width in {
     source, _, target = name.partition(":")
     picture = load(source)
     if target == "start":
-        picture = picture.crop((round(140 * scale), round(270 * scale), round(1010 * scale), picture.height))
+        picture = picture.crop((round(280 * scale), round(280 * scale), round(1140 * scale), picture.height))
     save(picture, target or source, width)

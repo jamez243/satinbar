@@ -16,7 +16,9 @@ It replaces the taskbar, the Start menu, quick settings and Alt+Tab with one sma
 
 ## The bar
 
-![The whole bar while music plays](docs/images/bar.webp)
+![The left and the right half of the bar while music plays](docs/images/bar.webp)
+
+<p align="center"><sub>The left half of the bar above, the right half below.</sub></p>
 
 This is one way to set it up: one flat dark strip, meters on the left, apps in the middle, the rest on the right. The other way is a row of separate
 glass islands. You can change the height, the spacing, the background, and the colour and icon of most parts.
