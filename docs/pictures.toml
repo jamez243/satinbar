@@ -1,0 +1,58 @@
+# The bar in the pictures: one dark strip along the edge, flat and calm. Try it: these are keys of config.toml.
+[look]
+theme = "dark"
+glass = "solid"
+tint = 0.568
+border = "normal"
+font = "Google Sans Flex"
+
+[bar]
+edge = "bottom"
+height = 36.0
+order = ["weather", "disk", "chat", "ai", "apps", "pill", "tray", "status", "model", "cpu", "memory", "network"]
+left = ["network", "chat", "weather", "disk", "ai"]
+right = ["tray", "model", "status", "cpu", "memory", "pill"]
+distance = 8.0
+backing = "always"
+icon_size = 32.0
+gap = 0.0
+magnify = true
+round_icons = false
+marks = "dots"
+start_button = "squares"
+without = ["cpu graph", "memory amount"]
+
+[bar.skins]
+apps = { fill = "none", space = 7.0, zoom = true, rise = false }
+chat = { fill = "none", rise = false, icon = "chat" }
+model = { fill = "outline", rise = false }
+pill = { fill = "none", rise = false }
+pills = { fill = "none", rise = false }
+status = { fill = "none", rise = false, zoom = false }
+tray = { fill = "none", rise = false, zoom = false }
+weather = { fill = "glass", rise = false }
+
+[status]
+date = "day"
+two_lines = true
+battery_percent = "never"
+keyboard = "never"
+
+[ai]
+number = "fullest"
+count = "left"
+detail = "rings"
+grouped = true
+
+[home]
+idle = "ask"
+opens = "notes"
+chat_inside = true
+focus_minutes = 30
+
+[search]
+start_at = "button"
+start_size = "normal"
+
+[weather]
+units = "fahrenheit"
