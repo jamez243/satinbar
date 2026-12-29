@@ -58,6 +58,9 @@ pub fn run(args: &[String]) -> Result<()> {
         if has("lived") {
             lived(&mut st);
         }
+        if has("calm") {
+            (st.track, st.code, st.agents) = (None, None, None);
+        }
         for change in args.iter().filter_map(|a| a.strip_prefix("set=")) {
             match st.cfg.with(change) {
                 Some(c) => st.cfg = c,
@@ -838,7 +841,6 @@ fn tray(st: &mut State) {
 /// A computer that somebody uses every day, for the pictures in the README: programs with icons of their own, a model that
 /// runs here and icons next to the clock. What the bar looks like comes with `set=`.
 fn lived(st: &mut State) {
-    quiet(st);
     st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
     let model = smooth_core::local::Loaded { name: "Qwen3-8B".into(), id: "m".into(), vram: Some(9 << 30) };
     st.local = Some(Local { name: "Muse".into(), models: vec![model], trouble: None, card: Some((9 << 30, 24 << 30)) });
@@ -875,6 +877,10 @@ fn lived(st: &mut State) {
     }
     st.active = 101;
     st.opened = st.wins.iter().map(|w| w.hwnd).collect();
+    st.switch = st.opened.clone();
+    let program = |name: &str| more.iter().find(|m| m.0 == name).map_or(String::new(), |m| m.1.into());
+    (st.notes[0].aumid, st.sound.sessions[0].exe) = (program("Firefox"), program("Firefox"));
+    (st.notes[1].aumid, st.sound.sessions[1].exe) = ("MSEdge".into(), program("VLC"));
     st.recent = ["Garden plan.txt", "Packing list.txt", "Recipes.txt"].map(|n| (n.to_string(), format!(r"C:\Users\Public\Documents\{n}"))).to_vec();
 }
 /// Nothing is going on.

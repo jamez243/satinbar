@@ -13,20 +13,23 @@ draw() {
   "$exe" --render "$1" "$out\\$name.png" "${look[@]}" "${@:2}" 2>&1 | sed "s/^/$name: /"
   [ -f "$out/$name.png" ] || echo "::warning::no picture: $name"
 }
-draw bar bar scale=2
-draw bar-music bar scale=2 open=pill-music
-draw bar-light bar light scale=2
+draw bar bar calm scale=2
+draw bar-light bar calm light scale=2
+draw bar-music bar scale=2
 # Panels over the whole bar.
-for open in start-beside home notes quick boxes mixer calendar search ask models clips start-folders weather local; do
+for open in start-beside home quick-own mixer calendar search ask clips weather local widget-ai; do
   draw "scene-$open" bar "open=$open" scale=1.5 &
-  [ "$(jobs -r | wc -l)" -lt 3 ] || wait -n
+  draw "scene-$open-calm" bar calm "open=$open" scale=1.5 &
+  wait
 done
-wait
 # Single panels.
-for view in home notes boxes boxes-house quick mixer calendar start-beside ask ask-shot modes local themes own model0 widget-ai switcher clips update pill-status pill-toast pill-music pill-code settings-bar settings-areas settings-advanced settings-quick settings-search settings-about settings-look; do
-  draw "$view" "$view" scale=2 screen=2560x1440 &
+for view in home notes quick-own mixer calendar ask clips local modes own widget-ai boxes settings-look settings-advanced; do
+  draw "$view" "$view" calm scale=2 screen=2560x1440 &
   [ "$(jobs -r | wc -l)" -lt 3 ] || wait -n
 done
 wait
-draw arrange settings-bar scale=2 screen=2560x1440 scroll=560
+for view in home pill-status pill-toast pill-code pill-music; do
+  draw "$view-busy" "$view" scale=2 screen=2560x1440
+done
+draw arrange settings-bar calm scale=2 screen=2560x1440 scroll=560
 ls "$out"

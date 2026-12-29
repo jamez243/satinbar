@@ -45,7 +45,7 @@ detail = "rings"
 grouped = true
 
 [home]
-idle = "useful"
+idle = "ask"
 opens = "notes"
 chat_inside = true
 focus_minutes = 30
