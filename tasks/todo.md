@@ -187,3 +187,8 @@ Rules for all of it: a model hears nothing until you click or press Enter; the p
 - [x] The volume mixer shows every app: the panel grows upwards instead of scrolling, up to the height of the screen.
 - [x] While a game or a video fills one screen, the volume shows on the bar of the other one, not over the game. The game still gets all the other keys.
 - [ ] Try that with a real game and two screens
+
+# Round 11: notifications without delay
+
+- [x] Look for new notifications four times a second, not every 1.5 seconds. A look that came before Windows had written the words down cost another 1.5.
+- [ ] Try it with VoiceTyper on the real computer
