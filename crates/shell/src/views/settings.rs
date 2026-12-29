@@ -26,6 +26,7 @@ fn page(p: Page) -> (char, &'static str) {
         Page::Look => (g::SUN, tr("Appearance")),
         Page::Bar => (g::APPS, tr("Bar")),
         Page::Areas => (g::BRUSH, tr("Areas of the bar")),
+        Page::Boxes => (g::SPEED, tr("Quick settings")),
         Page::Home => (g::HOME, tr("Dynamic pill")),
         Page::Search => (g::SEARCH, tr("Start and search")),
         Page::Alerts => (g::BELL, tr("Notifications")),
@@ -355,6 +356,7 @@ fn rows(l: &mut List, p: Page) {
             super::areas::arrange(l);
         }
         Page::Areas => super::areas::areas(l),
+        Page::Boxes => super::boxes::rows(l),
         Page::Models => super::models::rows(l),
         Page::Own => super::making::pills(l),
         Page::Modes => super::making::modes(l),

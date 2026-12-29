@@ -15,12 +15,12 @@ The settings are in *Settings → Bar* (what is on the bar, and where) and *Sett
 
 Each has its own alignment (left, center, right), background (glass, shaded, colour, outline, none) and action under the pointer (highlight, zoom, rise). The pills share one look; open a pill to give it its own. Folders, pills, the Start button and the tray arrow can have another icon.
 
-- **Arrange.** Drag the rows in *Settings → Bar*, or the parts on the bar itself.
+- **Arrange.** *Settings → Bar* has a column for the left, the middle and the right. Drag things up, down and across, press + to add to a column and × to take off. Or drag the parts on the bar itself.
 - **Padding.** Blank space. Add as much as you like; right-click it to remove it.
 - **Folders.** Press + in a folder to look for apps. *What is this folder for?* finds the apps that fit, and does so again when you install more. What you take out stays out. *Something else…* asks a model.
   A folder can also stand among the pinned apps: right-click it, choose *Put next to the Start button*, then drag it where you like.
 - **Task Manager.** *Settings → General* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Smooth then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Smooth.
-- **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. Each goes by the name of its program.
+- **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. A pinned icon leaves the list behind the arrow; Shift and a right click on it brings it back there. Each goes by the name of its program.
 - **Weather in a corner.** *Settings → Areas of the bar → Weather → Show on the bar* takes it away from the clock and puts it at the far left. Drag it anywhere else you like.
 - **Calendar.** Click the date and time.
 - **Google Calendar** needs no sign-in: in the [settings of Google Calendar](https://calendar.google.com/calendar/u/0/r/settings), click your calendar, copy the *Secret address in iCal format*, and paste it in *Settings → Weather and accounts → Add a calendar*. Whoever has that address can read the calendar, so keep it to yourself.
@@ -34,9 +34,13 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Settings** is a window with a button on the bar: drag it by its heading. Other windows can cover it, and it stays open until you close it.
 - **Pop-ups** open above the bar, out of what you clicked, so the bar stays in sight.
 - **Tray icons** on the bar can be dragged into another order. The open tray stays when you end an app from its menu; a click outside closes it.
-- **Brightness.** The slider sets every screen. The clock at its end opens a slider for each screen and *By the time of day*: how bright by day and by night, and when each begins. A screen that takes no orders over its cable gets a dark layer instead, which screenshots leave out.
+- **The boxes of quick settings.** *Settings → Quick settings*, or a right click on a box. Choose what each does, its name and its icon.
+  *Open anything* takes a program, a shortcut, a script, a folder or an address. *Game mode* changes to another bar and back; the first click makes a simpler one if you have none.
+- **Boxes for Home Assistant.** Enter its address and a long-lived access token (in Home Assistant: your profile, Security). Then look for a light, a scene or a script by name. Windows keeps the token; the settings file does not hold it.
+- **Mute microphone** is one of the boxes. It mutes the microphone in Windows, so for every program at once.
+- **Brightness.** The slider sets every screen. The sun at its start switches between automatic and by hand. The clock at its end opens a slider for each screen and *By the time of day*: how bright by day and by night, and when each begins. A screen that takes no orders over its cable gets a dark layer instead, which screenshots leave out.
 - **Edit a pill.** Right-click one to choose what it shows: the processor without its graph, or memory and disk with only a percentage. *Edit* leads to the rest of its settings.
-- **Speakers and microphones.** The button at the end of the volume slider chooses which ones Windows uses. The arrow next to it opens the volume of each app.
+- **Speakers and microphones.** The *Sound* box chooses which ones Windows uses. The speaker at the start of the volume slider mutes, and the arrow at its end opens the volume of each app.
 - **GoXLR-Sonar bridge.** *Settings → Advanced* has a switch for it, off at first. While that bridge runs, the volume keys change nothing in Windows and the pill shows the bridge's overall volume. When it stops, the keys work as before.
 - **The X on the music card** stops the sound and puts the card away until something plays again.
 
@@ -63,7 +67,8 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - Smooth asks a model only when you press a button that says so. For a folder it sends your words and the names of your apps. The answer panel says where a question goes.
 - **Ask from the pill.** Click the dynamic pill and type: the field at the bottom is ready. *Settings → Dynamic pill* can put it away.
 - **Conversations.** Each question opens the chat, with earlier ones on the left. *Settings → Areas of the bar → Pills → Chat with a model* puts a button for it on the bar. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
-- **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, so one click opens the chat.
+- **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, just left of the dynamic pill. Drag it elsewhere and it gets words. A chat that was pinned among the apps moves there by itself.
+- **The dot in the quiet pill** shows only while there are notifications.
 - **The quiet pill** says what comes next: an event today, what is to do, or whom to ask. *Settings → Dynamic pill* can make it the date, a greeting or your own words.
 - **Ask from Start.** Type a question and press Enter.
 - **What you copied.** Right-click it: sum up, rewrite, translate. A picture or screenshot has *Ask about it*.
@@ -87,7 +92,7 @@ Copies built here look for new versions in this fork, not in the original.
 
 Version 0.5.0 of the original becomes 0.5.1001, 0.5.1002 and so on here, and 0.5.1 becomes 0.5.2001.
 
-Two things of version 0.5.0 stay out, because this fork had its own first: its pinned tray icons with their page in quick settings, and its *Floating panels* switch. Panels always float here. The README of the original still describes both.
+Two things of version 0.5.0 stay out, because this fork had its own first: its pinned tray icons with their page in quick settings, and its *Floating panels* switch. Panels always float here.
 
 Changes to the original's own workflows are left out. `.github/upstream` holds the last commit taken in.
 

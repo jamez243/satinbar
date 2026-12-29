@@ -10,6 +10,66 @@ written in Rust, drawn by the compositor that Windows itself uses. No browser en
 > **State: 0.5, early.** It runs, and it is careful with your taskbar, but it is young, so expect
 > rough edges. `smooth --try` starts it next to the normal taskbar and changes nothing.
 
+## What this fork changes
+
+This is a fork of [fursonek/smooth](https://github.com/fursonek/smooth), built on its version 0.5.0. Everything below was added or
+changed here. [FORK.md](FORK.md) says how each part is used.
+
+**The bar**
+
+- *Settings → Bar* has three columns, left, middle and right. Drag things between them, add them and take them off.
+- Each part has its own background, colour, spacing and action under the pointer. Many can have another icon.
+- One strip of glass can lie behind the whole bar, and the bar can be lower or higher.
+- Each screen has its own size, and can show only the apps that are open on it.
+- Folders of apps, on an island of their own or among the pinned apps. A folder can find its apps by itself.
+- Blank space to put between things, and the weather in a corner of its own.
+- A pill shows only the parts you choose. The disk pill can show free space, used space or activity.
+- Icons of background programs can be pinned to the bar and put in order. Each is either on the bar or behind the arrow, never both.
+- Panels open above the bar, so the bar stays in sight.
+
+**Quick settings**
+
+- Nine boxes that you choose in *Settings → Quick settings*. A box can open any program, shortcut, file or address, switch something in Home
+  Assistant, mute the microphone, change to a bar for games, show the model on this PC, or do what the usual ones do. Each can have its own name and icon.
+- The *Sound* box chooses speakers and microphones.
+- The speaker in the volume slider mutes. The sun in the brightness slider switches between automatic and by hand.
+- Brightness for every screen at once or one by one, also by the time of day. Screens that take no orders over their cable are dimmed as well.
+- The arrow by the volume opens a mixer with every app.
+
+**The pill and notifications**
+
+- The dot in the quiet pill shows only while there are notifications.
+- Notifications reach the pill in under a second.
+- The quiet pill can show what comes next, the date, a greeting or your own words.
+- While a game fills one screen, the volume shows on the bar of the other.
+- The volume keys work with the GoXLR-Sonar bridge, once you switch that on.
+
+**Start, calendar and settings**
+
+- Start lists apps in the folders Windows has, and puts away tools and what you rarely use.
+- A right click on Start offers the Task Manager, Installed apps, *Restart Explorer* and more. [Argus](https://github.com/Ray-lea/Argus) can take the place of the Task Manager.
+- The calendar has a panel of its own, and takes in Google Calendar by its secret address.
+- Settings open in a window. Every row of colours has a colour wheel.
+
+**AI, only if you add a model**
+
+- Models from OpenAI, Claude, Codex, OpenRouter, Gemini, Azure, Groq, Together AI, or on your own PC with Ollama, LM Studio or Unsloth. Windows keeps the keys.
+- A chat with earlier conversations, in a panel or a window, with a button beside the pill.
+- Ask from the pill or from Start, about a picture, about what you copied, or for a summary of your notifications.
+- A pill for the model on this PC: what is loaded, how full the graphics card is, how fast it answers, and a button to stop it.
+- Limits of Claude, Grok and Antigravity on the bar, next to those of Codex and T3 Code.
+
+**Your own**
+
+- Modes: a bar for each thing you do, by hand or when a game starts.
+- Themes: save the look as a file, open one, or have a model make one.
+- Pills that show what an address or a script says, also from Home Assistant. A model can make one for you.
+
+**Updates**
+
+- This fork takes in new versions of the original each night, unless both changed the same lines. New versions come from here.
+- *Settings → About* shows when your copy was built and which version of the original it is built on.
+
 ## What it does
 
 **The bar** has one island per thing: apps, date and weather, memory, processor, disks, network, AI plan limits, GitHub
@@ -56,8 +116,8 @@ this pace. The numbers come from what other programs keep on your computer: [T3 
 **Agents.** If you let several of them work in T3 Code, the pill can tell you when one is done, has a question or needs your
 permission, and a click opens that thread. Off until you switch it on under *Notifications*.
 
-**Quick settings** hold Wi-Fi, Bluetooth, sound output, a volume for every app, brightness (external monitors too), power
-mode, colour picker, night light, and the icons other programs keep in the notification area.
+**Quick settings** hold Wi-Fi, Bluetooth, sound output, a volume for every app, brightness (external monitors too), and nine
+boxes of your choice.
 
 ![Light theme: weather, home panel and Start](docs/images/light.jpg)
 
@@ -78,15 +138,13 @@ and values for screen readers, and no movement when Windows is told to show no a
 
 Each of these can be handed back to Windows in the settings.
 
-Turn on *Settings → Bar → Floating panels* to open Start, search, quick settings and other panels above the bar without moving its icons.
-If the bar is at the top, panels open below it. Turn the switch off to let the islands expand again.
+Start, search, quick settings and other panels open above the bar without moving its icons. If the bar is at the top, they open below it.
 
 To show the bar on the main monitor alone, turn off *Settings → Bar → On every screen*. With a bar on every screen, *Open apps* below it chooses
 whether each shows all open apps or only those with a window on that screen.
 
-To keep a notification-area icon on the bar, open quick settings and choose *Pin icons* beside *In the background*.
-You can also use *Settings → Bar → Tray icons*. Pinned icons appear together while their apps are running.
-Drag the group to move it. When space runs out, select the count to see the rest in quick settings.
+To keep a notification-area icon on the bar, add *System tray shortcuts* in *Settings → Bar*, click its arrow and pin the icon.
+<kbd>Shift</kbd>+right click on a pinned icon puts it back behind the arrow.
 
 ## Your taskbar always comes back
 
@@ -100,7 +158,7 @@ Replacing a part of the system is only acceptable if it can never leave you with
 
 ## Getting it
 
-Download `smooth.exe` from the [latest release](https://github.com/fursonek/smooth/releases/latest). It is one file:
+Download `smooth.exe` from the [latest release](https://github.com/jamez243/smooth/releases/latest). It is one file:
 
 ```
 smooth.exe --try        beside the Windows taskbar, no keys taken
@@ -144,7 +202,9 @@ else talks to the network only once you switch it on:
 
 | | |
 |---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
+| New versions | nothing about you or your computer, to [GitHub](https://github.com/jamez243/smooth/releases) |
+| Home Assistant | your key and the thing you switch, to the address you enter |
+| AI models | what you ask, to the provider you add |
 | Weather | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
 | GitHub activity | your public contributions page, once you enter a user name |
 | Calendars | the `.ics` addresses you add |

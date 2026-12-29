@@ -1,5 +1,6 @@
 //! Quick settings: what the status island grows into.
 use super::bar::{battery_glyph, net_glyph, percent, volume_glyph};
+use super::boxes;
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::config::Island;
@@ -122,14 +123,21 @@ fn wide(ui: &mut Ui, r: Rect, glyph: char, title: &str, sub: &str, on: bool, act
     ui.text(sub, rect(a.x, a.cy() + 1.0, a.w, 16.0), 11.5, 400, c.dim);
 }
 
-fn small(ui: &mut Ui, r: Rect, glyph: char, label: &str, on: Option<bool>, act: Act) {
+/// The wide one of the boxes the user can change.
+pub fn wide_box(ui: &mut Ui, r: Rect, f: boxes::Face, act: Act, more: Option<Act>) {
+    wide(ui, r, ' ', &f.title, &f.sub, f.on == Some(true), act, more);
     let c = ui.c;
-    let lit = on == Some(true);
+    let i = rect(r.x + 11.0, r.cy() - 18.0, 36.0, 36.0);
+    boxes::sign(ui, &f, i, 16.0, if f.on == Some(true) { c.on_accent } else { c.text });
+}
+pub fn small(ui: &mut Ui, r: Rect, f: boxes::Face, act: Act) {
+    let c = ui.c;
+    let lit = f.on == Some(true);
     ui.p.fill(r, 15.0, if lit { c.accent } else { c.card });
-    ui.p.icon(glyph, rect(r.x, r.y + 9.0, r.w, 24.0), 17.0, if lit { c.on_accent } else { c.text });
-    ui.center(label, rect(r.x + 3.0, r.bottom() - 25.0, r.w - 6.0, 16.0), 10.8, 400, if lit { c.on_accent } else { c.dim });
-    let s = ui.spot(r, label, 15.0, act);
-    if let Some(v) = on {
+    boxes::sign(ui, &f, rect(r.x, r.y + 9.0, r.w, 24.0), 17.0, if lit { c.on_accent } else { c.text });
+    ui.center(&f.title, rect(r.x + 3.0, r.bottom() - 25.0, r.w - 6.0, 16.0), 10.8, 400, if lit { c.on_accent } else { c.dim });
+    let s = ui.spot(r, &f.title, 15.0, act);
+    if let Some(v) = f.on {
         s.role = Role::Toggle(v);
     }
 }
@@ -142,14 +150,25 @@ pub fn mode_name(m: Mode) -> &'static str {
     }
 }
 
+/// The sign at the start of a slider is a button of its own, on a darker disc while it is on.
+fn sign(ui: &mut Ui, r: Rect, glyph: char, label: &str, on: bool, act: Act) {
+    let (b, c) = (rect(r.x, r.y, r.h, r.h).inset(4.0, 4.0), ui.c);
+    if on {
+        ui.p.circle(b.cx(), b.cy(), b.w / 2.0, c.on_accent);
+    }
+    ui.p.icon(glyph, b, (r.h * 0.44).min(17.0), if on { c.accent } else { c.on_accent });
+    let s = ui.spot(b, label, b.w / 2.0, act);
+    (s.role, s.tip) = (Role::Toggle(on), Some(label.into()));
+}
 /// A button at the end of a slider, and what is left for the slider.
-fn end(ui: &mut Ui, mut r: Rect, glyph: char, label: &str, on: bool, to: Quick) -> Rect {
+fn end(ui: &mut Ui, mut r: Rect, glyph: char, label: &str, on: bool, act: Act) -> Rect {
     let c = ui.c;
     let b = r.cut_right(r.h);
     r.cut_right(8.0);
     ui.p.fill(b, b.h / 2.0, if on { c.accent } else { c.card });
     ui.p.icon(glyph, b, 15.0, if on { c.on_accent } else { c.text });
-    ui.spot(b, label, b.h / 2.0, Act::Open(What::Quick(to))).tip = Some(label.into());
+    let s = ui.spot(b, label, b.h / 2.0, act);
+    (s.role, s.tip) = (Role::Toggle(on), Some(label.into()));
     r
 }
 /// The screens with a slider of their own: with only one the slider of all of them will do.
@@ -246,27 +265,34 @@ fn main(ui: &mut Ui, mut a: Rect) {
         tr("Sound"),
         out.map_or(tr("No output"), |d| &d.name),
         !st.sound.muted && out.is_some(),
-        Act::Mute,
-        Some(Act::Open(What::Quick(Quick::Sound))),
+        Act::Open(What::Quick(Quick::Devices)),
+        Some(Act::Open(What::Quick(Quick::Devices))),
     );
-    let plan = st.mode.map(mode_name).or(st.plans.iter().find(|p| p.active).map(|p| p.name.as_str())).unwrap_or("");
-    let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
-    wide(ui, row[1], if saver { g::LEAF } else { g::SPEED }, tr("Power"), plan, saver, Act::Open(What::Quick(Quick::Power)), Some(Act::Open(What::Quick(Quick::Power))));
+    if let Some(f) = boxes::face(st, 0) {
+        let act = f.act.clone();
+        // An arrow only where it opens something of ours.
+        let more = matches!(act, Act::Open(_)).then(|| act.clone());
+        let two = more.is_some();
+        wide_box(ui, row[1], f, act, more);
+        edits(ui, 0);
+        if two {
+            let k = ui.out.spots.len();
+            ui.out.spots[k - 2].alt = Act::BoxEdit(0);
+        }
+    }
     a.cut_top(12.0);
     if let Some(s) = brightness(st, ui.ctx) {
-        let r = end(ui, a.cut_top(38.0), g::CLOCK, tr("Brightness by the time of day"), st.cfg.light.auto, Quick::Light);
-        ui.slider(r, s.level, Some(g::SUN), tr("Brightness"), Slide::Dim);
+        let auto = st.cfg.light.auto;
+        let r = end(ui, a.cut_top(38.0), g::CLOCK, tr("Brightness by the time of day"), false, Act::Open(What::Quick(Quick::Light)));
+        ui.slider(r, s.level, None, tr("Brightness"), Slide::Dim);
+        sign(ui, r, g::SUN, if auto { tr("Brightness: automatic") } else { tr("Brightness: by hand") }, auto, Act::Set(Rc::new(|c| c.light.auto ^= true)));
         a.cut_top(10.0);
     }
     let label = tr("Volume mixer");
-    let mut volume = a.cut_top(38.0);
-    let button = volume.cut_right(30.0);
-    volume.cut_right(4.0);
-    let toggle = ui.icon_button(button, if st.mixer { g::UP } else { g::DOWN }, label, Act::Mixer);
-    toggle.role = Role::Toggle(st.mixer);
-    toggle.tip = Some(label.into());
-    let r = end(ui, volume, g::HEADPHONES, tr("Speakers and microphones"), false, Quick::Devices);
-    ui.slider(r, if st.sound.muted { 0.0 } else { st.sound.volume }, Some(volume_glyph(st)), tr("Volume"), Slide::Volume);
+    let r = end(ui, a.cut_top(38.0), if st.mixer { g::UP } else { g::DOWN }, label, st.mixer, Act::Mixer);
+    let muted = st.sound.muted;
+    ui.slider(r, if muted { 0.0 } else { st.sound.volume }, None, tr("Volume"), Slide::Volume);
+    sign(ui, r, volume_glyph(st), if muted { tr("Unmute") } else { tr("Mute") }, muted, Act::Mute);
     a.cut_top(10.0);
 
     // The list scrolls only when the screen has no room for all of it.
@@ -308,29 +334,21 @@ fn main(ui: &mut Ui, mut a: Rect) {
 }
 
 fn shortcuts(ui: &mut Ui, mut a: Rect) {
-    let (st, c) = (ui.st, ui.c);
-    let focus = st.timer.as_ref().is_some_and(|t| t.focus);
-    let tiles: [(char, &str, Option<bool>, Act); 8] = [
-        (g::BELL, tr("Quiet"), Some(st.cfg.alerts.do_not_disturb), Act::Set(Rc::new(|c| c.alerts.do_not_disturb ^= true))),
-        (g::FOCUS, tr("Focus"), Some(focus), if focus { Act::TimerStop } else { Act::Focus }),
-        (g::BRUSH, if c.dark { tr("Dark") } else { tr("Light") }, Some(c.dark), {
-            let dark = c.dark;
-            Act::Set(Rc::new(move |c| c.look.theme = if dark { smooth_core::config::Theme::Light } else { smooth_core::config::Theme::Dark }))
-        }),
-        (g::PICTURE, tr("Screenshot"), None, Act::Url("ms-screenclip:".into())),
-        (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
-        (g::NIGHT, tr("Night light"), None, Act::Url("ms-settings:nightlight".into())),
-        (g::CAST, tr("Cast"), None, Act::Url("ms-settings-connectabledevices:devicediscovery".into())),
-        (g::ACCESS, tr("Accessibility"), None, Act::Url("ms-settings:easeofaccess".into())),
-    ];
-    let mut it = tiles.into_iter();
-    for _ in 0..2 {
-        for r in a.cut_top(66.0).columns(4, 8.0) {
-            if let Some((gl, l, on, act)) = it.next() {
-                small(ui, r, gl, l, on, act);
+    for from in [1, 5] {
+        for (n, r) in (from..).zip(a.cut_top(66.0).columns(4, 8.0)) {
+            if let Some(f) = boxes::face(ui.st, n) {
+                let act = f.act.clone();
+                small(ui, r, f, act);
+                edits(ui, n);
             }
         }
         a.cut_top(8.0);
+    }
+}
+/// A right click on the box that was just drawn leads to its settings.
+fn edits(ui: &mut Ui, n: usize) {
+    if let Some(s) = ui.out.spots.last_mut() {
+        s.alt = Act::BoxEdit(n);
     }
 }
 

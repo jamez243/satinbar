@@ -241,6 +241,8 @@ pub struct Config {
     /// Pills made by the user.
     pub own: Vec<Own>,
     pub modes: Modes,
+    /// Of quick settings.
+    pub boxes: crate::boxes::Boxes,
 }
 
 /// A pill that shows what an address or a script says. Its key is kept by Windows, never here.
@@ -262,6 +264,9 @@ impl Default for Own {
         Self { id: 0, name: String::new(), from: String::new(), field: String::new(), unit: String::new(), seconds: 60 }
     }
 }
+
+/// The window with the conversations goes by this id among the apps.
+pub const CHAT: &str = "smooth:chat";
 
 /// Bars for different things one does.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -481,6 +486,11 @@ impl Bar {
     fn repair(&mut self) {
         let mut seen = std::collections::HashSet::new();
         self.order.retain(|i| seen.insert(*i));
+        // The chat used to be pinned among the apps. Its place is next to the pill, which asks the same model.
+        let pins = self.pins.iter_mut().flat_map(|p| p.iter().position(|id| id == CHAT).map(|at| p.remove(at))).count();
+        if pins > 0 {
+            self.show(Island::Chat);
+        }
         self.note_sides();
         for (must, at) in [(Island::Pill, self.order.len() / 2), (Island::Status, 0), (Island::Apps, usize::MAX)] {
             if !self.order.contains(&must) {
@@ -514,6 +524,13 @@ impl Bar {
             _ => None,
         };
         self.order.insert(at.unwrap_or(self.order.len()), i);
+        if i == Island::Chat && !self.aligned.contains(&i) {
+            let side = self.side(Island::Pill);
+            let at = self.part(side).iter().filter(|x| **x != i).position(|x| *x == Island::Pill);
+            // In a part of its own, or it would follow the other pills.
+            self.aligned.push(i);
+            return self.place(i, side, at.unwrap_or(usize::MAX));
+        }
         // The icons belong next to the clock, a folder next to the apps, the weather in the far corner.
         match i {
             Island::Weather => self.keep(i, Side::Left),
@@ -587,12 +604,12 @@ impl Bar {
         let last = self.part(side).last().and_then(|n| self.order.iter().position(|o| o == n)).map(|x| x + 1);
         self.order.insert(at.or(last).unwrap_or(self.order.len()), i);
     }
-    /// Blank space at the end of the middle.
-    pub fn add_padding(&mut self) {
-        if let Some(i) = (1..=u8::MAX).map(Island::Padding).find(|i| !self.order.contains(i)) {
-            self.keep(i, Side::Center);
-            self.order.push(i);
-        }
+    /// Blank space at the end of the middle. `None` when there is all there can be.
+    pub fn add_padding(&mut self) -> Option<Island> {
+        let i = (1..=u8::MAX).map(Island::Padding).find(|i| !self.order.contains(i))?;
+        self.keep(i, Side::Center);
+        self.order.push(i);
+        Some(i)
     }
     /// Where the look of an island is written: with its own, or with that of all pills.
     pub fn skin_key(&self, i: Island) -> String {
@@ -943,6 +960,7 @@ impl Config {
             models: section(&t, "models"),
             own: t.get("own").and_then(toml::Value::as_array).into_iter().flatten().filter_map(|v| v.clone().try_into().ok()).collect(),
             modes: section(&t, "modes"),
+            boxes: section(&t, "boxes"),
         };
         c.repair();
         c
@@ -963,6 +981,7 @@ impl Config {
                 name.clear();
             }
         }
+        self.repair_boxes();
         self.general.screens.retain(|_, k| k.is_finite() && *k != 1.0);
         self.general.screens.values_mut().for_each(|k| *k = k.clamp(0.5, 2.0));
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
@@ -1283,6 +1302,21 @@ mod tests {
         let old = "[general]\nmedia_keys = true\n";
         assert!(!Config::parse(old).general.sonar_bridge);
         assert!(Config::parse(&format!("{old}sonar_bridge = true\n")).general.sonar_bridge);
+    }
+    #[test]
+    fn a_pinned_chat_moves_next_to_the_pill() {
+        for side in Side::ALL {
+            let mut c = Config::default();
+            c.bar.keep(Island::Pill, side);
+            c.bar.pins = Some(vec!["a".into(), CHAT.into(), "b".into()]);
+            c.repair();
+            assert_eq!(c.bar.pins.as_deref().unwrap(), ["a", "b"]);
+            let part = c.bar.part(side);
+            assert!(part.windows(2).any(|w| w == [Island::Chat, Island::Pill]), "{part:?}");
+            let was = c.clone();
+            c.repair();
+            assert_eq!(c, was);
+        }
     }
     #[test]
     fn values_are_clamped() {

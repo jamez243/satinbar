@@ -51,18 +51,13 @@ pub enum Grab {
     Desk(Desk, i32, i32),
 }
 
-/// The part of the bar and the place in it for a row dropped at `y`.
-fn slot_for(marks: &[(Mark, Rect)], held: Island, y: f32) -> Option<(Part, usize)> {
-    let (mut side, mut at) = (None, 0);
-    for (m, r) in marks.iter().filter(|m| m.0 != Mark::Island(held)) {
-        match m {
-            // Above the first heading there is nothing else to belong to.
-            Mark::Part(s) if side.is_none() || r.cy() < y => (side, at) = (Some(*s), 0),
-            Mark::Island(_) if r.cy() < y => at += 1,
-            _ => break,
-        }
-    }
-    side.map(|s| (s, at))
+/// The part of the bar and the place in it for a row dropped there: in the nearest column, below what the pointer has passed.
+fn slot_for(marks: &[(Mark, Rect)], held: Island, x: f32, y: f32) -> Option<(Part, usize)> {
+    let far = |r: &Rect| (r.x - x).max(x - r.right()).max(0.0);
+    let columns = marks.iter().filter_map(|(m, r)| if let Mark::Part(s) = m { Some((*s, *r)) } else { None });
+    let (side, col) = columns.min_by(|a, b| far(&a.1).total_cmp(&far(&b.1)))?;
+    let above = |(m, r): &&(Mark, Rect)| matches!(m, Mark::Island(i) if *i != held) && r.cx() > col.x && r.cx() < col.right() && r.cy() < y;
+    Some((side, marks.iter().filter(above).count()))
 }
 
 /// The part of the bar a picture is dragged along.
@@ -186,7 +181,7 @@ impl App {
                         self.grab = Grab::Row(i);
                         self.st.dragged = Some(i);
                         self.dirty |= topic::VIEW;
-                        self.drag_row(n, i, y);
+                        self.drag_row(n, i, x, y);
                     }
                     (Slot::Pop, None) if far > WINDOW_DRAG && matches!(self.panel(), Some(What::Windows(_))) => {
                         let (place, px, py) = (*place, *px, *py);
@@ -223,7 +218,7 @@ impl App {
             }
             Grab::Row(i) => {
                 let i = *i;
-                self.drag_row(n, i, y);
+                self.drag_row(n, i, x, y);
             }
             Grab::Window | Grab::Desk(..) => {}
         }
@@ -718,15 +713,15 @@ impl App {
         }
     }
 
-    /// A row of the settings hangs on the pointer: it goes below the last one the pointer has passed.
-    fn drag_row(&mut self, n: usize, i: Island, y: f32) {
+    /// A row of the settings hangs on the pointer: it goes below the last one the pointer has passed in that column.
+    fn drag_row(&mut self, n: usize, i: Island, x: f32, y: f32) {
         let Some((marks, area)) = self.screens[n].surface(Slot::Sheet).and_then(|s| {
             let (m, a) = s.page.marks()?;
-            Some((m.into_iter().map(|(m, r)| (m, r.offset(0.0, s.rect.y))).collect::<Vec<_>>(), a.offset(0.0, s.rect.y)))
+            Some((m.into_iter().map(|(m, r)| (m, r.offset(s.rect.x, s.rect.y))).collect::<Vec<_>>(), a.offset(0.0, s.rect.y)))
         }) else {
             return;
         };
-        if let Some((side, at)) = slot_for(&marks, i, y) {
+        if let Some((side, at)) = slot_for(&marks, i, x, y) {
             let mut now = self.st.cfg.bar.clone();
             now.place(i, side, at);
             if now.order != self.st.cfg.bar.order || now.side(i) != self.st.cfg.bar.side(i) {
@@ -918,7 +913,7 @@ impl App {
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
             // The list of models below shows what fits.
-            Field::ModelUrl | Field::Model => self.dirty |= topic::VIEW,
+            Field::ModelUrl | Field::Model | Field::BoxFind => self.dirty |= topic::VIEW,
             _ => {}
         }
     }
@@ -1423,24 +1418,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_dragged_row_lands_below_what_the_pointer_has_passed() {
-        let row = |y: f32| smooth_core::rect(0.0, y, 100.0, 40.0);
+    fn a_dragged_row_lands_in_the_column_below_what_the_pointer_has_passed() {
+        let column = |x: f32| smooth_core::rect(x, 0.0, 100.0, 300.0);
+        let row = |x: f32, y: f32| smooth_core::rect(x + 6.0, y, 88.0, 40.0);
         let marks = [
-            (Mark::Part(Part::Left), row(0.0)),
-            (Mark::Island(Island::Apps), row(40.0)),
-            (Mark::Island(Island::Folders), row(80.0)),
-            (Mark::Part(Part::Center), row(120.0)),
-            (Mark::Part(Part::Right), row(160.0)),
-            (Mark::Island(Island::Status), row(200.0)),
+            (Mark::Part(Part::Left), column(0.0)),
+            (Mark::Island(Island::Apps), row(0.0, 40.0)),
+            (Mark::Island(Island::Folders), row(0.0, 80.0)),
+            (Mark::Part(Part::Center), column(108.0)),
+            (Mark::Part(Part::Right), column(216.0)),
+            (Mark::Island(Island::Status), row(216.0, 40.0)),
         ];
-        assert_eq!(slot_for(&marks, Island::Apps, -50.0), Some((Part::Left, 0)));
+        let at = |x, y| slot_for(&marks, Island::Apps, x, y);
+        assert_eq!(at(50.0, -50.0), Some((Part::Left, 0)));
         // Where it is already, it stays.
-        assert_eq!(slot_for(&marks, Island::Apps, 62.0), Some((Part::Left, 0)));
-        assert_eq!(slot_for(&marks, Island::Apps, 105.0), Some((Part::Left, 1)));
-        assert_eq!(slot_for(&marks, Island::Apps, 145.0), Some((Part::Center, 0)));
-        assert_eq!(slot_for(&marks, Island::Apps, 185.0), Some((Part::Right, 0)));
-        assert_eq!(slot_for(&marks, Island::Apps, 900.0), Some((Part::Right, 1)));
-        assert_eq!(slot_for(&[], Island::Apps, 10.0), None);
+        assert_eq!(at(50.0, 62.0), Some((Part::Left, 0)));
+        assert_eq!(at(50.0, 105.0), Some((Part::Left, 1)));
+        assert_eq!(at(150.0, 145.0), Some((Part::Center, 0)));
+        assert_eq!(at(250.0, 50.0), Some((Part::Right, 0)));
+        assert_eq!(at(250.0, 900.0), Some((Part::Right, 1)));
+        // Beside the columns the nearest one takes it.
+        assert_eq!((at(-80.0, 105.0), at(900.0, 105.0)), (Some((Part::Left, 1)), Some((Part::Right, 1))));
+        assert_eq!(slot_for(&[], Island::Apps, 10.0, 10.0), None);
     }
 
     #[test]

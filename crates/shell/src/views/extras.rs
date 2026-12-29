@@ -104,6 +104,10 @@ pub fn on_bar(st: &State) -> Vec<usize> {
     let all = super::quick::tray(st);
     st.cfg.bar.tray_pins.iter().flat_map(|p| all.iter().copied().filter(move |i| exe(st, *i) == p)).collect()
 }
+/// Those that are not on the bar: an icon is in one place or the other.
+fn off_bar(st: &State) -> Vec<usize> {
+    super::quick::tray(st).into_iter().filter(|i| !pinned(st, *i)).collect()
+}
 /// Put the program of one icon where that of another is.
 pub fn reorder(st: &State, from: usize, to: usize) -> Option<Vec<String>> {
     let mut pins = st.cfg.bar.tray_pins.clone();
@@ -131,15 +135,17 @@ pub fn tray_spot<'u>(ui: &'u mut Ui, i: usize, r: Rect) -> &'u mut Spot {
     s
 }
 pub fn tray_size(st: &State, ctx: Ctx) -> (f32, f32) {
-    let n = super::quick::tray(st).len();
+    let n = off_bar(st).len();
     (320.0, (PAD * 2.0 + 30.0 + if n == 0 { 100.0 } else { n as f32 * ROW }).min(ctx.h - 90.0))
 }
 pub fn tray(ui: &mut Ui) {
     let mut a = ui.p.area().inset(PAD, PAD);
     ui.text(tr("In the background"), a.cut_top(24.0).inset(4.0, 0.0), 15.0, 600, ui.c.text);
     a.cut_top(6.0);
-    let n = super::quick::tray(ui.st).len();
-    if n == 0 {
+    let n = off_bar(ui.st).len();
+    if n == 0 && !on_bar(ui.st).is_empty() {
+        ui.empty(a, g::PIN, tr("All icons are on the bar"), tr("Shift and a right click on one brings it back here"));
+    } else if n == 0 {
         ui.empty(a, g::APPS, tr("No icons"), tr("They come once Smooth replaces the taskbar"));
     } else {
         ui.out.body = Some((a, n as f32 * ROW));
@@ -148,7 +154,7 @@ pub fn tray(ui: &mut Ui) {
 pub fn tray_body(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let mut a = ui.p.area();
-    for i in super::quick::tray(st) {
+    for i in off_bar(st) {
         let mut r = a.cut_top(ROW).inset(0.0, 1.0);
         let (name, more) = tray_name(st, i);
         let s = ui.spot(r, &name, 12.0, Act::Tray(i));
@@ -159,13 +165,10 @@ pub fn tray_body(ui: &mut Ui) {
         let pin = r.cut_right(38.0);
         let e = exe(st, i).to_string();
         if !e.is_empty() {
-            let on = pinned(st, i);
             let act = Act::Set(Rc::new(move |c| c.bar.toggle_tray_pin(&e)));
             let b = pin.center(32.0, 32.0);
-            ui.p.icon(if on { g::UNPIN } else { g::PIN }, b, 14.0, if on { c.accent } else { c.dim });
-            let s = ui.spot(b, if on { tr("Unpin from the bar") } else { tr("Pin to the bar") }, 16.0, act);
-            s.detail = name.clone();
-            s.role = Role::Toggle(on);
+            ui.p.icon(g::PIN, b, 14.0, c.dim);
+            ui.spot(b, tr("Pin to the bar"), 16.0, act).detail = name.clone();
         }
         let w = ui.p.measure(&name, 13.0, 400).ceil() + 2.0;
         ui.text(&name, r.cut_left(w.min(r.w)), 13.0, 400, c.text);
@@ -187,6 +190,21 @@ mod tests {
         assert!(!pinned(&st, 0));
         st.cfg.bar.toggle_tray_pin("steam.exe");
         assert!(pinned(&st, 0) && !pinned(&st, 1) && !pinned(&st, 7));
+    }
+    #[test]
+    fn an_icon_is_on_the_bar_or_among_the_others() {
+        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
+        let mut st = State::new(Default::default(), look);
+        let icon = || {
+            let mut i = smooth_platform::tray::Icon::default();
+            i.image = Some(std::sync::Arc::new(smooth_platform::image::Pixels { w: 1, h: 1, bgra: vec![0; 4] }));
+            i
+        };
+        st.tray = vec![icon(), icon(), icon()];
+        st.tray_exe = ["a.exe", "b.exe", ""].map(String::from).to_vec();
+        assert_eq!((on_bar(&st), off_bar(&st)), (vec![], vec![0, 1, 2]));
+        st.cfg.bar.toggle_tray_pin("b.exe");
+        assert_eq!((on_bar(&st), off_bar(&st)), (vec![1], vec![0, 2]));
     }
     #[test]
     fn icons_go_by_the_name_of_their_program() {

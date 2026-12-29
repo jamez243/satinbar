@@ -252,6 +252,12 @@ pub fn file(name: &str) -> PathBuf {
     util::data_dir().join(name)
 }
 
+/// The server at home whose models can be shown and stopped.
+pub fn local_server(c: &Config) -> Option<&Endpoint> {
+    let m = &c.models;
+    m.chosen().into_iter().chain(&m.list).find(|e| smooth_core::local::knows(e.provider) && smooth_core::llm::at_home(e))
+}
+
 impl App {
     pub fn new(run: Run) -> Result<App> {
         let _ = std::fs::create_dir_all(util::data_dir());
@@ -503,6 +509,7 @@ impl App {
             Some(What::Widget(i)) => Some(*i),
             _ => None,
         };
+        let boxed = self.panel() == Some(&What::Quick(Quick::Main)) && self.st.cfg.boxes.list.iter().any(|t| t.does == smooth_core::boxes::Does::Local);
         let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Disk | Island::Network);
         let stats = widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
@@ -521,11 +528,11 @@ impl App {
             self.cancel(Tick::Stats);
         }
         self.own_demand(bar, widget);
-        if widget == Some(Island::Model) || bar && self.st.cfg.bar.order.contains(&Island::Model) {
+        if widget == Some(Island::Model) || boxed || bar && self.st.cfg.bar.order.contains(&Island::Model) {
             if !self.waiting(Tick::Local) {
                 let ms = if self.st.local.is_none() {
                     200
-                } else if widget.is_some() {
+                } else if widget.is_some() || boxed {
                     3000
                 } else {
                     15_000
@@ -1217,6 +1224,14 @@ impl App {
                 st.wallpapers = v;
                 self.dirty |= topic::WALL;
             }
+            Msg::ChosenIcon(id, path) if id.starts_with("box:") => {
+                let n = id[4..].parse().unwrap_or(usize::MAX);
+                self.set(move |c| c.boxes.list.get_mut(n).into_iter().for_each(|t| t.icon.clone_from(&path)))
+            }
+            Msg::Program(n, path) => self.box_file(n, path),
+            Msg::NotOpened(to) => self.say(tr("Windows could not open it"), &to),
+            Msg::Things(run, r) => self.house_came(run, r),
+            Msg::Thing(id, pressed, r) => self.house_said(id, pressed, r),
             Msg::ChosenIcon(id, path) => self.set(move |c| match id.strip_prefix("folder:").and_then(|n| n.parse::<usize>().ok()) {
                 Some(n) => c.bar.folders.get_mut(n).into_iter().for_each(|f| f.icon.clone_from(&path)),
                 None => drop(c.bar.icons.insert(id.clone(), path.clone())),
@@ -1541,8 +1556,7 @@ impl App {
     }
     /// The server on this PC, or in the same home, that can tell what it has loaded.
     pub fn local_server(&self) -> Option<Endpoint> {
-        let m = &self.st.cfg.models;
-        m.chosen().into_iter().chain(&m.list).find(|e| smooth_core::local::knows(e.provider) && smooth_core::llm::at_home(e)).cloned()
+        local_server(&self.st.cfg).cloned()
     }
 
     /// Step aside on screens where something covers everything; let go of the keys during games.
@@ -1945,6 +1959,7 @@ impl App {
                     }
                     Quick::Main => {
                         let _ = self.to.net.send(net::Cmd::Refresh);
+                        self.house_look();
                     }
                     _ => {}
                 }
@@ -1965,6 +1980,8 @@ impl App {
                 for (f, t) in [(Field::Name, &c.general.name), (Field::Font, &c.look.font), (Field::Idle, &c.home.words), (Field::Github, &c.feeds.github)] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
+                self.st.drafts.insert(Field::HouseUrl, TextBox::new(&c.boxes.house));
+                self.st.drafts.insert(Field::HouseKey, TextBox::default());
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
             }

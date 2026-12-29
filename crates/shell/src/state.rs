@@ -101,6 +101,8 @@ pub enum Page {
     Look,
     Bar,
     Areas,
+    /// The boxes of quick settings.
+    Boxes,
     Home,
     Search,
     Alerts,
@@ -115,11 +117,12 @@ pub enum Page {
     About,
 }
 impl Page {
-    pub const ALL: [Page; 16] = [
+    pub const ALL: [Page; 17] = [
         Page::General,
         Page::Look,
         Page::Bar,
         Page::Areas,
+        Page::Boxes,
         Page::Home,
         Page::Search,
         Page::Alerts,
@@ -184,6 +187,12 @@ pub enum Field {
     OwnKey,
     /// What a pill should show.
     OwnWish,
+    /// A box of quick settings: its name, what it opens, and what to look for in Home Assistant.
+    BoxName,
+    BoxTo,
+    BoxFind,
+    HouseUrl,
+    HouseKey,
     /// The name of a new mode.
     Mode,
     /// What a theme should be like.
@@ -192,7 +201,7 @@ pub enum Field {
 impl Field {
     /// Shown as dots, never read out and never copied.
     pub fn secret(self) -> bool {
-        matches!(self, Field::WifiPassword | Field::ModelKey | Field::OwnKey)
+        matches!(self, Field::WifiPassword | Field::ModelKey | Field::OwnKey | Field::HouseKey)
     }
 }
 
@@ -251,6 +260,20 @@ pub struct Reading {
     pub trouble: Option<String>,
     pub at: i64,
     pub waits: bool,
+}
+/// What Home Assistant said.
+#[derive(Clone, Debug)]
+pub struct House {
+    pub things: Vec<smooth_core::boxes::Thing>,
+    /// Those that are known to be on or off.
+    pub on: BTreeMap<String, bool>,
+    pub test: Test,
+    pub run: u64,
+}
+impl Default for House {
+    fn default() -> Self {
+        House { things: vec![], on: BTreeMap::new(), test: Test::Rest, run: 0 }
+    }
 }
 /// Changing the whole look at once.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -361,6 +384,19 @@ pub enum Act {
     OwnSave,
     OwnCancel,
     OwnAsk(u8),
+    /// Show the settings of a box of quick settings.
+    BoxEdit(usize),
+    BoxDoes(smooth_core::boxes::Does),
+    /// Look for a file it opens.
+    BoxChoose(usize),
+    BoxOpen(String),
+    BoxMode(usize),
+    /// Take this from Home Assistant, by its id and its name.
+    BoxThing(String, String),
+    HouseConnect,
+    HouseForget,
+    HouseLook,
+    HousePress(String),
     /// Another mode, with its own bar.
     Enter(String),
     ModesSetUp,
@@ -424,6 +460,7 @@ pub enum Act {
     Output(String),
     Mixer,
     Mute,
+    MuteMic,
     MuteApp(String, bool),
     Mode(os::power::Mode),
     Plan(u128),
@@ -641,7 +678,7 @@ pub enum Pill {
 
 /// Our own settings among the apps on the bar, while their window is open.
 pub const SETTINGS: &str = "smooth:settings";
-pub const CHAT: &str = "smooth:chat";
+pub use smooth_core::config::CHAT;
 /// What has a window of its own among those of others. On the bar each goes by an id, as apps do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Desk {
@@ -783,6 +820,9 @@ pub struct State {
     pub month: bool,
     pub drafts: BTreeMap<Field, TextBox>,
     pub making: Option<Making>,
+    /// The box of quick settings that is being changed.
+    pub tile: usize,
+    pub house: House,
     pub wishing: Wishing,
     pub readings: BTreeMap<u8, Reading>,
     pub themes: Themes,
@@ -879,6 +919,8 @@ impl State {
             resume: Cell::new(None),
             wizard: None,
             making: None,
+            tile: 0,
+            house: House::default(),
             wishing: Default::default(),
             readings: Default::default(),
             themes: Themes::default(),
@@ -998,10 +1040,13 @@ impl State {
     }
     /// The app buttons of one screen.
     pub fn tasks_on(&self, monitor: isize) -> Vec<Task> {
+        // The chat has a button of its own then.
+        let chat = self.cfg.bar.order.contains(&Island::Chat);
+        let tasks: Vec<_> = self.tasks.iter().filter(|t| !(chat && t.id == CHAT)).cloned().collect();
         if !self.own_only(monitor) {
-            return self.tasks.clone();
+            return tasks;
         }
-        smooth_core::tasks::only(&self.tasks, monitor == self.main, |h| self.wins.iter().any(|w| w.hwnd == h && w.monitor == monitor))
+        smooth_core::tasks::only(&tasks, monitor == self.main, |h| self.wins.iter().any(|w| w.hwnd == h && w.monitor == monitor))
     }
     /// The windows an app button of that screen stands for, front to back. If they are all elsewhere, those.
     pub fn windows_on(&self, id: &str, monitor: isize) -> Vec<&os::wins::Win> {

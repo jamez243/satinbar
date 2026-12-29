@@ -131,7 +131,7 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
         Menu::Space(p) => {
             let p = *p;
             vec![
-                i(g::ADD, tr("Add more blank space"), Act::Set(Rc::new(|c| c.bar.add_padding()))),
+                i(g::ADD, tr("Add more blank space"), Act::Set(Rc::new(|c| _ = c.bar.add_padding()))),
                 i(g::CLOSE, tr("Take off the bar"), Act::Set(Rc::new(move |c| c.bar.order.retain(|x| *x != p)))),
                 i(g::APPS, tr("What is on the bar"), Act::Open(What::Settings(Page::Bar))),
             ]

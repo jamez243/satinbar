@@ -2,6 +2,7 @@
 pub mod areas;
 pub mod ask;
 pub mod bar;
+pub mod boxes;
 pub mod clips;
 pub mod extras;
 pub mod home;
@@ -108,7 +109,7 @@ pub fn topics(w: &What) -> u32 {
         What::Shot => PILL | LISTS | ICONS | VIEW,
         What::Update => UPDATE | VIEW,
         What::Switcher => VIEW | ICONS | EDIT,
-        What::Quick(_) => SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER,
+        What::Quick(_) => SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER | LOCAL,
         What::Weather => WEATHER,
         What::Calendar => AGENDA | CLOCK | EDIT | VIEW,
         What::Folder(_) => APPS | ICONS | EDIT | VIEW,
@@ -117,7 +118,7 @@ pub fn topics(w: &What) -> u32 {
         What::Carried(_) => APPS | ICONS,
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
-        What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE | OWN,
+        What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE | OWN | LOCAL,
     }
 }
 
@@ -169,6 +170,7 @@ pub fn key(st: &State, w: &What) -> Key {
         What::Update => (format!("update{:?}", std::mem::discriminant(&st.update.stage)), String::new()),
         What::Settings(Page::Models) => ("settings".into(), format!("models{:?}", st.wizard.as_ref().map(|w| w.step))),
         What::Settings(Page::Own) => ("settings".into(), format!("own{:?}", st.making.as_ref().map(|m| m.own.id))),
+        What::Settings(Page::Boxes) => ("settings".into(), format!("boxes{}", st.tile)),
         What::Settings(p) => ("settings".into(), format!("{p:?}")),
         What::Ask => ("ask".into(), format!("{}/{}{:?}", st.talk.id, st.talk.turns.len(), st.talk.waits)),
         What::Folder(n) => (format!("folder{n}{}", st.adding), String::new()),

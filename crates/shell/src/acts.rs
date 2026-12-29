@@ -76,6 +76,7 @@ impl App {
                 }
                 self.set(|c| c.bar.pins = Some(v));
             }
+            Act::Unpin(id) if id == CHAT => self.set(|c| c.bar.order.retain(|i| *i != Island::Chat)),
             Act::Unpin(id) => {
                 let mut v = self.st.pins().to_vec();
                 v.retain(|p| *p != id);
@@ -190,6 +191,16 @@ impl App {
                 let id = self.st.cfg.free_own();
                 self.own_begin(Own { id, from, ..Default::default() }, false);
             }
+            Act::BoxEdit(n) => self.box_edit(n, at.monitor),
+            Act::BoxDoes(d) => self.box_does(d),
+            Act::BoxChoose(n) => jobs::choose_program(&self.link, n),
+            Act::BoxOpen(to) => self.box_open(to),
+            Act::BoxMode(n) => self.box_mode(n),
+            Act::BoxThing(id, name) => self.box_thing(id, name),
+            Act::HouseConnect => self.house_connect(),
+            Act::HouseForget => self.house_forget(),
+            Act::HouseLook => self.house_ask(None),
+            Act::HousePress(id) => self.house_press(id),
             Act::OwnScript => jobs::choose_script(&self.link),
             Act::OwnWish => self.own_wish(),
             Act::OwnEdit(id) => {
@@ -461,6 +472,11 @@ impl App {
             Act::Mixer => {
                 self.st.mixer ^= true;
                 let _ = self.to.audio.send(audio::Cmd::Watch(self.st.mixer));
+                self.dirty |= topic::SOUND;
+            }
+            Act::MuteMic => {
+                self.st.sound.mic_muted ^= true;
+                let _ = self.to.audio.send(audio::Cmd::ToggleMic);
                 self.dirty |= topic::SOUND;
             }
             Act::Mute => {
@@ -831,7 +847,9 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Hex | Field::Name | Field::Idle | Field::Font | Field::Github | Field::Folder => self.set_field(None),
+            Field::Hex | Field::Name | Field::Idle | Field::Font | Field::Github | Field::Folder | Field::BoxName | Field::BoxTo => self.set_field(None),
+            Field::BoxFind => {}
+            Field::HouseUrl | Field::HouseKey => self.house_connect(),
             Field::Words => self.act(Act::AskFolder(self.st.wording), self.keyboard()),
             Field::AddApps => {}
             Field::OwnName | Field::OwnFrom | Field::OwnPath | Field::OwnUnit | Field::OwnKey => self.own_try(),
@@ -988,6 +1006,12 @@ impl App {
             Field::Name => self.set(|c| c.general.name = t),
             Field::Idle => self.set(|c| c.home.words = t),
             Field::Font => self.set(|c| c.look.font = t),
+            Field::BoxName | Field::BoxTo => {
+                let n = self.st.tile;
+                // Explorer copies paths in quotes.
+                let to = t.trim_matches('"').to_string();
+                self.set(|c| c.boxes.list.get_mut(n).into_iter().for_each(|b| if f == Field::BoxName { b.name.clone_from(&t) } else { b.to.clone_from(&to) }))
+            }
             Field::Folder if !t.is_empty() => {
                 let n = self.st.naming;
                 self.set(|c| c.bar.folders.get_mut(n).into_iter().for_each(|f| f.name.clone_from(&t)))
