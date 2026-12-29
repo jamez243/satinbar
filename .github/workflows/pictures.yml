@@ -1,0 +1,26 @@
+# Draws the pictures of the README with the newest release. They are looked at and committed by hand.
+name: pictures
+on:
+  pull_request:
+    paths: [docs/pictures.sh, docs/images/satin.jpg, .github/workflows/pictures.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download --pattern satinbar.exe
+      - run: docs/pictures.sh ./satinbar.exe pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: pictures
