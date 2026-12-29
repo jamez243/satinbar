@@ -1,20 +1,20 @@
-<p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
-<h1 align="center">Smooth</h1>
+<p align="center"><img src="docs/images/satinbar.png" width="100%" alt="The icon of Satinbar, a satin ribbon laid in an S, beside its name"></p>
+<h1 align="center">Satinbar</h1>
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
-<p align="center"><a href="https://github.com/jamez243/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
+<p align="center"><a href="https://github.com/jamez243/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord of the original</a> · <a href="CHANGELOG.md">What is new</a></p>
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
-Smooth takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program
+Satinbar takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program
 written in Rust, drawn by the compositor that Windows itself uses. No browser engine, no background service, no account.
 
 > **State: 0.7, early.** It runs, and it is careful with your taskbar, but it is young, so expect
-> rough edges. `smooth --try` starts it next to the normal taskbar and changes nothing.
+> rough edges. `satinbar --try` starts it next to the normal taskbar and changes nothing.
 
 ## What this fork changes
 
-This is a fork of [fursonek/smooth](https://github.com/fursonek/smooth), built on its version 0.7.1. Everything below was added or
-changed here, and the upright bar of 0.7.0 was left out. [FORK.md](FORK.md) says how each part is used.
+Satinbar is based on [Smooth](https://github.com/fursonek/smooth) by fursonek, version 0.7.1, and has the same licence, GPL 3.0. It was
+itself called Smooth until December 2026. It is not the original, and faults in it are ours. Everything below was added or changed here since December 2026, and the upright bar of 0.7.0 was left out. [FORK.md](FORK.md) says how each part is used.
 
 **The bar**
 
@@ -88,7 +88,7 @@ the bottom or at the top. It can hide by itself, always or only while a window r
 touch the edge of the screen and it comes out from under the pointer, spreading to both sides. If you like, it also comes out
 when a program wants you.
 
-Hover over a player on the bar to play, pause or skip tracks from its window preview. Smooth shows the controls the
+Hover over a player on the bar to play, pause or skip tracks from its window preview. Satinbar shows the controls the
 player offers to Windows when it can match the app to a single media session. Turn off *Settings → Home panel → Music*
 to hide these controls.
 
@@ -149,15 +149,15 @@ you do not need can be hidden, all under *Settings → Areas of the bar* and *Me
 ![Light theme: weather, home panel and Start](docs/images/light.jpg)
 
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
-and no movement when Windows is told to show no animations, or when you switch them off in Smooth alone.
-While Windows saves energy, Smooth does too: calmer, with glass made from the wallpaper and nothing that keeps moving.
-If you use a contrast theme in Windows, Smooth takes on its colours, with plain backgrounds instead of glass and outlines around cards,
+and no movement when Windows is told to show no animations, or when you switch them off in Satinbar alone.
+While Windows saves energy, Satinbar does too: calmer, with glass made from the wallpaper and nothing that keeps moving.
+If you use a contrast theme in Windows, Satinbar takes on its colours, with plain backgrounds instead of glass and outlines around cards,
 buttons and fields.
 
 **Languages:** English, Bahasa Indonesia, Català, Čeština, Dansk, Deutsch, Eesti, Español, Français, Hrvatski, Italiano, Latviešu, Lietuvių,
 Magyar, Nederlands, Norsk bokmål, Polski, Português, Română, Slovenčina, Slovenščina, Srpski, Suomi, Svenska, Tiếng Việt, Türkçe, Ελληνικά,
 Български, Қазақша, Русский, Українська, العربية, فارسی, हिन्दी, বাংলা, ไทย, 日本語, 简体中文, 繁體中文 and 한국어. Arabic and Persian turn the layout around,
-from right to left. Smooth follows the display language of Windows, or the one you choose under *Settings → General*. A better word or another
+from right to left. Satinbar follows the display language of Windows, or the one you choose under *Settings → General*. A better word or another
 language is [a small change](CONTRIBUTING.md#languages).
 
 | Keys | |
@@ -207,7 +207,7 @@ Icons can be dragged into another order. If a click on an app that only runs in 
 
 If a message shows twice, as a banner of Windows and in the pill, choose one of them under *Settings → Notifications*. To keep the pill,
 switch on *Hide the banners of Windows*. To keep the banners, set *Show new ones* to *Off*. If you turn off the banners of an app in Windows itself,
-leave its notifications in the notification center on: Smooth reads them there.
+leave its notifications in the notification center on: Satinbar reads them there.
 
 A right click on a message, in the pill or in the home panel, keeps its app quiet from then on. If it only said that a window or an icon flashes, that
 alone can be ignored. *Settings → Notifications* lists both.
@@ -217,22 +217,25 @@ alone can be ignored. *Settings → Notifications* lists both.
 Replacing a part of the system is only acceptable if it can never leave you without one.
 
 - What the taskbar was like is written down **before** it is hidden.
-- A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
-  puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
+- A second, tiny process waits for the first. When Satinbar quits, crashes or is killed, even together with its process tree, that one
+  puts the taskbar back. After a crash it also starts Satinbar again, unless it had been running for less than a minute.
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
-- If all else fails: `smooth --restore`.
+- If all else fails: `satinbar --restore`.
 
 ## Getting it
 
-Download `smooth.exe` from the [latest release](https://github.com/jamez243/smooth/releases/latest). It is one file:
+Download `satinbar.exe` from the [latest release](https://github.com/jamez243/smooth/releases/latest). It is one file:
 
 ```
-smooth.exe --try        beside the Windows taskbar, no keys taken
-smooth.exe              the real thing
-smooth.exe --install    copies it to your programs, with a shortcut
+satinbar.exe --try        beside the Windows taskbar, no keys taken
+satinbar.exe              the real thing
+satinbar.exe --install    copies it to your programs, with a shortcut
 ```
 
-The last one is also a button under *Settings → General* while Smooth is not installed.
+The installed copy keeps the old names inside: the program is `%LOCALAPPDATA%\Programs\Smooth\smooth.exe`. So settings and shortcuts from
+before the new name go on working. Do not install the original beside it, as both would use the same places.
+
+The last one is also a button under *Settings → General* while Satinbar is not installed.
 
 The file is not signed, so Windows may warn about it the first time. To build it yourself, get [Rust](https://rustup.rs) and the
 Visual Studio C++ build tools, and run `cargo build --release`; the program is then in `target\release`.
@@ -255,7 +258,7 @@ machine learning and not from a known virus, but only Microsoft can take the det
 Needs Windows 11 on x64; releases of this fork have no file for ARM64. The original is made on build 26300 and used on others.
 
 **Updates** come from inside. When there is a new version, the pill says so; a click shows what is new, and *Update now* brings
-it. Smooth is back within a second or two, with the timer still running. If the new version does not start, the old one takes its place
+it. Satinbar is back within a second or two, with the timer still running. If the new version does not start, the old one takes its place
 again. Nothing is installed without that click, and *Settings → About* has a switch to stop looking.
 
 ## What it costs
@@ -277,7 +280,7 @@ time at rest comes from reading the load for the islands every two seconds, and 
 ## Privacy
 
 There is no telemetry and no account. One thing is on from the start, and can be switched off under *Settings → About*: a few times a
-day Smooth asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
+day Satinbar asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
 else talks to the network only once you switch it on:
 
 | | |
@@ -289,14 +292,14 @@ else talks to the network only once you switch it on:
 | GitHub activity | your public contributions page, once you enter a user name |
 | Calendars | the `.ics` addresses you add |
 | Lyrics | title and artist of each song you play, once, to [LRCLIB](https://lrclib.net) |
-| AI plan limits | the `https://` addresses you add, if any; Claude Code and Codex ask their own makers when you let Smooth start them |
+| AI plan limits | the `https://` addresses you add, if any; Claude Code and Codex ask their own makers when you let Satinbar start them |
 
 Login codes are found by looking at notifications on your computer, stay there, and are never written to the disk unless you
 pin one. The clipboard list, pictures included, is a folder on your computer and nothing else, encrypted for your Windows account; a picture
 you drag out or open is an ordinary file from then on. The list can be switched off, and
 leaves out what password managers mark as private, and text that looks like an access key. AI plan limits come from files T3 Code, the Claude app, Codex and, if you
-switch it on, Orca keep on your computer and from the status line of Claude Code, which you can connect and disconnect in the settings. If you allow it there, Smooth
-also starts Claude Code and Codex now and then, hidden, to ask them how much is left. They use their own sign-in; Smooth never signs in anywhere,
+switch it on, Orca keep on your computer and from the status line of Claude Code, which you can connect and disconnect in the settings. If you allow it there, Satinbar
+also starts Claude Code and Codex now and then, hidden, to ask them how much is left. They use their own sign-in; Satinbar never signs in anywhere,
 and never reads the keys of another program. The pictures of people in notifications come from the list of notifications Windows keeps, which
 is only read while the home panel, the pill or login codes need it.
 
@@ -306,9 +309,9 @@ A program in the place of the taskbar sees more than most. None of this leaves y
   [a hook](crates/platform/src/keys.rs), which some virus scanners warn about. It knows which keys are down, picks out its shortcuts and lets the rest through;
   only while the window switcher is open it takes what you type there. It is gone once the Windows key, Alt+Tab, the volume keys, Win+V and *Small changes*
   are switched off. The colour picker has one of its own while you choose.
-- **Sound.** While the wave of the music is on the screen, Smooth measures what the speakers play. Nothing is kept but the height of five bars. It never
+- **Sound.** While the wave of the music is on the screen, Satinbar measures what the speakers play. Nothing is kept but the height of five bars. It never
   records a microphone or a camera, and only asks Windows which programs do.
-- **Screen.** Windows draws the previews of windows itself, without giving Smooth the pictures. Only the colour picker looks at the screen, at the one point
+- **Screen.** Windows draws the previews of windows itself, without giving Satinbar the pictures. Only the colour picker looks at the screen, at the one point
   under the pointer.
 - **Files of others.** The list of notifications of Windows, the recent files, the names of new downloads if you want to be told, the lists of games of Steam, and
   what T3 Code, the Claude app, Codex, Copilot, OpenCode and Orca keep about limits and sessions. Changed are only the status line of Claude Code when you connect it, with a copy of the old
@@ -317,7 +320,7 @@ A program in the place of the taskbar sees more than most. None of this leaves y
 ## Several accounts of Claude Code
 
 If you keep them apart with `CLAUDE_CONFIG_DIR`, each account shows up on its own, named after its folder: `.claude-work` is *Claude work*.
-Smooth connects one folder by itself. For the others, copy the `statusLine` part of that `settings.json` into theirs. Claude Code inside
+Satinbar connects one folder by itself. For the others, copy the `statusLine` part of that `settings.json` into theirs. Claude Code inside
 WSL can use the same command, with the path of Linux and `WSLENV=CLAUDE_CONFIG_DIR` in front of it.
 
 ## Limits from anywhere
@@ -347,8 +350,8 @@ Where you pay by use there is no share, only what is left. Give that instead, or
 `currency` is a code of three letters, or a word such as `credits`. `maker` names the service an account belongs to, so that accounts of one
 service stand together. What [DeepSeek](https://api-docs.deepseek.com/api/get-user-balance/) and
 [OpenRouter](https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits) answer to a question for the balance is understood as
-it is: a script that asks them every now and then and saves the answer is enough. The key stays with that script; Smooth has no place for one,
-and it does not belong into an address either. What `agy usage --json` of Antigravity prints is understood in the same way. Smooth does not start
+it is: a script that asks them every now and then and saves the answer is enough. The key stays with that script; Satinbar has no place for one,
+and it does not belong into an address either. What `agy usage --json` of Antigravity prints is understood in the same way. Satinbar does not start
 that one, because Google does not want other programs to.
 
 ## Known limits
@@ -358,7 +361,7 @@ that one, because Google does not want other programs to.
 - Night light has no public interface. Its tile switches it as long as Windows writes it down the way it does today, and
   otherwise opens the page Windows has for it. Casting has none either, so that tile always opens the page.
 - While a program that runs as administrator is in front, Windows keeps its keys from normal programs, and some games do the same. The Start
-  menu of Windows may be seen there for a moment before the one of Smooth takes its place, and Alt+Tab is the one of Windows.
+  menu of Windows may be seen there for a moment before the one of Satinbar takes its place, and Alt+Tab is the one of Windows.
 - Some parts have only been tested with made-up data, because the computer they were written on does not have the hardware:
   battery, laptop brightness, joining a Wi-Fi network.
 - Touch screens have been tried on one computer only. Not tried at all: input method editors, games in exclusive full screen.
@@ -382,4 +385,4 @@ The film and the banner above are code too: see [`film`](film).
 The program is free software under the [GNU GPL, version 3](LICENSE). `motion`, `shapes` and `compose` can be used in anything, under
 MIT or Apache 2.0. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 
-Smooth is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of Microsoft.
+Satinbar is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of Microsoft.

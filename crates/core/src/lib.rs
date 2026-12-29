@@ -59,3 +59,6 @@ pub use smooth_shapes::{color, geom, rect, Rect};
 
 /// The one place the product name lives.
 pub const APP: &str = "Smooth";
+/// What people see. `APP` stays the name of the folder with the settings, of the entries in the registry and of the answer
+/// to `--version`, which copies from before the new name check before they update.
+pub const NAME: &str = "Satinbar";

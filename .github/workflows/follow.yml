@@ -74,6 +74,10 @@ jobs:
             git log -8 --no-merges --format='- %s' "$(git describe --tags --abbrev=0 --match 'v*.*.[0-9][0-9][0-9][0-9]*' 2>/dev/null || cat .github/upstream)..HEAD" "^refs/tags/$NEWEST"
             echo
             cat theirs.md
+            echo
+            echo "## Files"
+            echo
+            echo "- \`satinbar.exe\` is the one to download. \`smooth.exe\` is the same file, for copies that update themselves."
           } > out/notes.md
           git rev-parse HEAD > out/commit
           # Nothing in it when there was nothing to take in.
@@ -92,6 +96,8 @@ jobs:
         run: |
           test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
           cp target/release/smooth.exe out/
+          # The same file for people. Running copies look for the other name.
+          cp target/release/smooth.exe out/satinbar.exe
       - if: steps.version.outputs.tag
         uses: actions/upload-artifact@v4
         with:
@@ -121,7 +127,7 @@ jobs:
             git fetch out/taken.bundle HEAD
             git push origin "$(cat out/commit):refs/heads/main"
           fi
-      - run: gh release create "$TAG" out/smooth.exe --target "$(cat out/commit)" --latest --title "Smooth ${TAG#v}" --notes-file out/notes.md
+      - run: gh release create "$TAG" out/satinbar.exe out/smooth.exe --target "$(cat out/commit)" --latest --title "Satinbar ${TAG#v}" --notes-file out/notes.md
 
   # A red mark, and so a mail from GitHub, for as long as something of the original has to be merged by hand.
   left-out:

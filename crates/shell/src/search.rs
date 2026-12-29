@@ -247,7 +247,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
         // Nobody wants the computer to restart because of a slip in "reset".
         let found = |name: &str| if matches!(act, Act::Session(_)) { search::score_exact(q, name) } else { score(name) };
         if let Some(s) = found(tr(name)).max(found(name)) {
-            v.push(hit(tr(name), smooth_core::APP, IconRef::Glyph(glyph), tr("Command"), act, s - 30));
+            v.push(hit(tr(name), smooth_core::NAME, IconRef::Glyph(glyph), tr("Command"), act, s - 30));
         }
     }
     // "Windows recovery" is the page "Recovery", while "Windows Update" has it in its name.

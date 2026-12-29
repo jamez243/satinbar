@@ -10,7 +10,7 @@ use smooth_core::color::Color;
 use smooth_core::config::*;
 use smooth_core::date::{minutes, Date};
 use smooth_core::i18n::{capital, english, percent, plural, tr, weekday_alone};
-use smooth_core::release::Version;
+use smooth_core::release::{Version, BASE};
 use smooth_core::search::mentions;
 use smooth_core::stash::Stash;
 use smooth_core::tasks::Aside;
@@ -68,7 +68,7 @@ pub fn draw(ui: &mut Ui, p: Page) {
     top.cut_left(8.0);
     mark(ui, top.cut_left(22.0).center(20.0, 20.0));
     top.cut_left(10.0);
-    ui.text(smooth_core::APP, top, 15.0, 600, c.text);
+    ui.text(smooth_core::NAME, top, 15.0, 600, c.text);
     nav.cut_top(4.0);
     ui.field(nav.cut_top(34.0), Field::Find, tr("Find a setting"), Some(g::SEARCH), 13.0);
     nav.cut_top(8.0);
@@ -1168,7 +1168,7 @@ fn search(l: &mut List) {
     let look = |to: StartButton| Act::Set(Rc::new(move |c: &mut Config| c.bar.start_button = to));
     let now = cfg.bar.start_button;
     let mut buttons = vec![
-        (smooth_core::APP.to_string(), now == StartButton::Smooth, look(StartButton::Smooth)),
+        (tr("Four drops").into(), now == StartButton::Smooth, look(StartButton::Smooth)),
         (tr("Squares").into(), now == StartButton::Squares, look(StartButton::Squares)),
         // Choosing it again is the way to another one.
         (tr("Picture…").into(), now == StartButton::Picture, Act::ChooseIcon(super::bar::START.into())),
@@ -1250,7 +1250,7 @@ fn shelf(l: &mut List, title: &'static str, pins: bool) {
 /// they belong to, with all there is to choose from.
 fn ways(l: &mut List) {
     let cfg = &l.ui.st.cfg;
-    l.section(tr("Different from the original Smooth"));
+    l.section(tr("Different from the original"));
     l.toggle(tr("Start menu opens above the Start button"), tr("Off: out of the dynamic pill"), cfg.search.start_at == StartAt::Button, |c| {
         c.search.start_at = if c.search.start_at == StartAt::Button { StartAt::Pill } else { StartAt::Button };
     });
@@ -1603,13 +1603,13 @@ fn advanced(l: &mut List) {
 }
 /// What Voice Type calls itself, and called itself before.
 const VOICE: [&str; 4] = ["voice type", "voicetype", "voice typer", "voicetyper"];
-/// Where to get it, once it is out.
-const VOICE_PAGE: Option<&str> = None;
+/// Where to get it.
+const VOICE_PAGE: Option<&str> = Some("https://github.com/jamez243/voice-type/releases/latest");
 
 fn about(l: &mut List) {
     let st = l.ui.st;
     let cfg = &st.cfg;
-    l.section(smooth_core::APP);
+    l.section(smooth_core::NAME);
     let u = &st.update;
     let title = format!("{} {}", tr("Version"), Version::own());
     let last = || u.looked.map_or(String::new(), |t| tr("looked at {}").replace("{}", &st.clock(minutes(t))));
@@ -1634,6 +1634,13 @@ fn about(l: &mut List) {
             l.row(&title, if known.is_some() { tr("The newest one of the original") } else { tr("The original this fork is built on") }, 0.0);
         }
     }
+    let (whose, _) = BASE.split_once('/').unwrap_or_default();
+    l.button(
+        &tr("Based on {}").replace("{}", smooth_core::APP),
+        &tr("By {}, under the same licence. Changed here since December 2026").replace("{}", whose),
+        tr("Open"),
+        Act::Url(format!("https://github.com/{BASE}")),
+    );
     l.toggle(tr("Look for new versions"), tr("Asks GitHub a few times a day; nothing is installed by itself"), cfg.general.updates, |c| c.general.updates ^= true);
     l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
     l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);

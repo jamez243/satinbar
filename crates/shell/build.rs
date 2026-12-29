@@ -2,10 +2,10 @@
 fn main() {
     println!("cargo:rerun-if-changed=res");
     let mut r = winresource::WindowsResource::new();
-    r.set_icon("res/smooth.ico")
+    r.set_icon("res/satinbar.ico")
         .set_manifest_file("res/smooth.manifest")
-        .set("ProductName", "Smooth")
-        .set("FileDescription", "Smooth")
+        .set("ProductName", "Satinbar")
+        .set("FileDescription", "Satinbar")
         .set("CompanyName", "Smooth contributors")
         .set("OriginalFilename", "smooth.exe")
         .set("InternalName", "smooth")

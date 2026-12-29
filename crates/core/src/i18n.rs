@@ -9,9 +9,10 @@
 //! commas between them. They are understood next to the English ones.
 //!
 //! `build.rs` packs the files. A language that is not in use costs a few kilobytes of the program and no memory.
-use std::collections::HashMap;
+use crate::{APP, NAME};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// What the user's setting says to follow the system.
 pub const AUTO: &str = "auto";
@@ -469,11 +470,19 @@ pub fn together(s: String) -> String {
 }
 
 pub fn tr(en: &'static str) -> &'static str {
-    current().texts().one.get(en).copied().unwrap_or(en)
+    ours(current().texts().one.get(en).copied().unwrap_or(en))
+}
+/// The texts are those of the original, and so say its name. Done here, they stay easy to merge.
+fn ours(text: &'static str) -> &'static str {
+    static DONE: Mutex<BTreeMap<&str, &str>> = Mutex::new(BTreeMap::new());
+    if !text.contains(APP) {
+        return text;
+    }
+    DONE.lock().unwrap_or_else(|e| e.into_inner()).entry(text).or_insert_with(|| text.replace(APP, NAME).leak())
 }
 /// The English text behind one that `tr` gave out, or nothing if it is English already.
 pub fn english(shown: &str) -> Option<&'static str> {
-    current().texts().one.iter().find(|(_, t)| **t == shown).map(|(en, _)| *en)
+    current().texts().one.iter().find(|(_, t)| ours(t) == shown).map(|(en, _)| *en)
 }
 /// Whether this text has a translation. What the fork has added is in Polish only; other languages show it in English.
 pub fn known(en: &str) -> bool {
@@ -748,6 +757,20 @@ mod tests {
         assert_eq!(crate::calendars::Day::read("1|rajab|rajab|1448|1 rajab|1/7/1448").unwrap().full, "1er rajab");
         assert_eq!(weekday_and_day(4, "1", "farvardin"), "vendredi 1er farvardin");
         set_language("en");
+    }
+    #[test]
+    fn every_language_says_our_name() {
+        let _alone = alone();
+        for l in &LOCALES {
+            set_language(l.code);
+            for en in ["Smooth is still running", "Update Smooth", "This file does not hold settings of Smooth"] {
+                let shown = tr(en);
+                assert!(shown.contains(NAME) && !shown.contains(APP), "{}: {shown}", l.code);
+                assert!(l.code == "en" || english(shown) == Some(en), "{}: {shown}", l.code);
+            }
+        }
+        set_language("en");
+        assert_eq!(tr("Quit"), "Quit");
     }
     #[test]
     fn catalogs_are_whole() {

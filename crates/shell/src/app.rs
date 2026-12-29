@@ -3543,7 +3543,7 @@ impl App {
     pub fn say(&mut self, title: &str, body: &str) {
         let n = notify::Note {
             id: 0,
-            app: smooth_core::APP.into(),
+            app: smooth_core::NAME.into(),
             aumid: String::new(),
             title: title.into(),
             body: body.into(),
