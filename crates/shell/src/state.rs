@@ -311,6 +311,8 @@ pub enum Slide {
     Wheel,
     Light,
     IconSize,
+    /// Between the things on the bar.
+    Gap,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -443,6 +445,8 @@ pub enum Act {
     /// Show a thread of T3 Code.
     Agent(String),
     NoteDismiss(u32),
+    /// Say no more of an event: when it starts and its title.
+    PassOver(i64, String),
     NotesClear,
     CopyCode,
     Day(Date),
@@ -670,6 +674,8 @@ pub enum Pill {
     Toast,
     Shot,
     Code,
+    /// What another program is doing.
+    Status,
     Timer,
     Media,
     Next(usize),
@@ -762,6 +768,9 @@ pub struct State {
     pub notes: Vec<os::notify::Note>,
     pub notes_denied: bool,
     pub toast: Option<Toast>,
+    pub board: smooth_core::status::Board,
+    /// Events the pill leaves out.
+    pub passed: smooth_core::ics::Passed,
     /// The threads of T3 Code, once they are known.
     pub agents: Option<Vec<Agent>>,
     pub code: Option<Code>,
@@ -900,6 +909,8 @@ impl State {
             notes: vec![],
             notes_denied: false,
             toast: None,
+            board: Default::default(),
+            passed: Default::default(),
             code: None,
             shot: None,
             volume_until: None,
@@ -1041,7 +1052,7 @@ impl State {
     /// The app buttons of one screen.
     pub fn tasks_on(&self, monitor: isize) -> Vec<Task> {
         // The chat has a button of its own then.
-        let chat = self.cfg.bar.order.contains(&Island::Chat);
+        let chat = self.cfg.chat_on_bar();
         let tasks: Vec<_> = self.tasks.iter().filter(|t| !(chat && t.id == CHAT)).cloned().collect();
         if !self.own_only(monitor) {
             return tasks;
@@ -1058,6 +1069,10 @@ impl State {
             own
         }
     }
+    /// What another program says that it is doing.
+    pub fn status(&self) -> Option<&smooth_core::status::Status> {
+        self.board.latest(Instant::now()).filter(|_| self.cfg.alerts.programs)
+    }
     pub fn pill(&self) -> Pill {
         let now = Instant::now();
         let toast = self.toast.as_ref().map(|t| t.until).filter(|t| *t > now);
@@ -1071,6 +1086,8 @@ impl State {
             Pill::Toast
         } else if self.code.as_ref().is_some_and(|c| c.until > now) {
             Pill::Code
+        } else if self.status().is_some() {
+            Pill::Status
         } else if self.timer.is_some() {
             Pill::Timer
         } else if self.track.as_ref().is_some_and(|t| t.playing) {
@@ -1105,7 +1122,12 @@ impl State {
     }
     /// An event starting within the hour.
     fn next_event(&self) -> Option<usize> {
-        self.events.iter().position(|e| !e.all_day && e.start >= self.now - 300 && e.start <= self.now + 3600)
+        self.events.iter().position(|e| !e.all_day && e.start >= self.now - 300 && e.start <= self.now + 3600 && !self.passed.has(e.start, &e.title))
+    }
+    /// What the quiet pill names: when the next thing today starts, and its title.
+    pub fn up_next(&self) -> Option<(i64, String)> {
+        let midnight = self.today().at(0);
+        self.agenda(self.today()).into_iter().find(|e| e.0 > self.now.max(midnight) && !self.passed.has(e.0, &e.2)).map(|e| (e.0, e.2))
     }
     /// Events of one day, own ones included, in order: start, end, title, place, index of an own event.
     pub fn agenda(&self, day: Date) -> Vec<(i64, i64, String, String, Option<usize>)> {
@@ -1128,6 +1150,19 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_event_that_was_sent_away_makes_room_for_the_next() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None });
+        st.now = st.today().at(600);
+        let event = |title: &str, after: i64| Event { title: title.into(), place: String::new(), start: st.now + after, end: st.now + after + 600, all_day: false };
+        st.events = vec![event("Lunch", 1800), event("Dinner", 2400)];
+        assert_eq!((st.pill(), st.up_next().unwrap().1.as_str()), (Pill::Next(0), "Lunch"));
+        st.passed.add(st.now + 1800, "Lunch", st.now);
+        assert_eq!((st.pill(), st.up_next().unwrap().1.as_str()), (Pill::Next(1), "Dinner"));
+        assert_eq!(st.agenda(st.today()).len(), 2, "the calendar still has both");
+        st.passed.add(st.now + 2400, "Dinner", st.now);
+        assert_eq!((st.pill(), st.up_next()), (Pill::Idle, None));
+    }
     #[test]
     fn a_second_screen_shows_what_is_on_it() {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None });

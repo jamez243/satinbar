@@ -95,6 +95,42 @@ fn ask(n: &UserNotification) -> Result<Note> {
     })
 }
 
+/// What was cleared, and what was told before. Windows may list a notification again after it was removed: when its
+/// banner moves to the notification centre, or when it did not take the removal.
+#[derive(Default)]
+struct Ledger {
+    cleared: Vec<Note>,
+    told: Vec<Note>,
+}
+impl Ledger {
+    /// Far more than there ever are at once.
+    const MOST: usize = 300;
+    fn keep(list: &mut Vec<Note>, n: Note) {
+        list.push(n);
+        if list.len() > Self::MOST {
+            list.remove(0);
+        }
+    }
+    fn clear(&mut self, n: Note) {
+        Self::keep(&mut self.cleared, n);
+    }
+    /// The same one, not another with the same words: those come with a time of their own.
+    fn is_cleared(&self, n: &Note) -> bool {
+        self.cleared.iter().any(|c| c.id == n.id && c.title == n.title && c.body == n.body && (c.at - n.at).abs() < 10)
+    }
+    /// Which are news. `before` are those of the last look.
+    fn news(&mut self, now: &[Note], before: &HashSet<u32>) -> Vec<u32> {
+        let mut new = vec![];
+        for n in now.iter().filter(|n| !before.contains(&n.id)) {
+            if !self.told.iter().any(|t| t.id == n.id && t.title == n.title && t.body == n.body && t.at == n.at) {
+                new.push(n.id);
+                Self::keep(&mut self.told, n.clone());
+            }
+        }
+        new
+    }
+}
+
 pub fn start(post: Post<Event>) -> Sender<Cmd> {
     let (tx, rx) = channel();
     crate::util::thread("notifications", move || {
@@ -107,15 +143,21 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
         // What there was at the last look, words or not.
         let (mut looked, mut late): (Vec<u32>, u32) = (vec![], 0);
         let mut seen: Option<HashSet<u32>> = None;
+        let mut ledger = Ledger::default();
         loop {
             // The change event only works for packaged apps, so look a few times a second.
             // One look costs well under a millisecond when nothing changed.
             match rx.recv_timeout(EVERY) {
                 Ok(Cmd::Remove(id)) => {
+                    last.iter().filter(|n| n.id == id).for_each(|n| ledger.clear(n.clone()));
                     let _ = l.RemoveNotification(id);
+                    // Look again even if Windows still lists it.
+                    looked.clear();
                 }
                 Ok(Cmd::Clear) => {
+                    last.iter().for_each(|n| ledger.clear(n.clone()));
                     let _ = l.ClearNotifications();
+                    looked.clear();
                 }
                 Ok(Cmd::Look) | Err(RecvTimeoutError::Timeout) => {}
                 Err(_) => break,
@@ -140,10 +182,18 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
             late = if now.len() < ids.len() && late < PATIENCE { late + 1 } else { 0 };
             looked = if late == 0 { ids } else { vec![] };
             now.retain(|n| !n.title.is_empty() || !n.body.is_empty());
+            now.retain(|n| {
+                let gone = ledger.is_cleared(n);
+                if gone {
+                    let _ = l.RemoveNotification(n.id);
+                }
+                !gone
+            });
             now.sort_by_key(|n| std::cmp::Reverse(n.at));
             let ids: HashSet<u32> = now.iter().map(|n| n.id).collect();
             // What was there before we started is not news.
-            let new = seen.as_ref().map_or(vec![], |s| ids.difference(s).copied().collect());
+            let news = ledger.news(&now, seen.as_ref().unwrap_or(&HashSet::new()));
+            let new = if seen.is_some() { news } else { vec![] };
             seen = Some(ids);
             if now != last {
                 last = now.clone();
@@ -152,4 +202,29 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
         }
     });
     tx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn note(id: u32, title: &str, at: i64) -> Note {
+        Note { id, app: "Mail".into(), aumid: "mail".into(), title: title.into(), body: String::new(), at, face: None, link: None }
+    }
+    #[test]
+    fn what_was_cleared_stays_cleared() {
+        let mut l = Ledger::default();
+        l.clear(note(1, "Hello", 100));
+        assert!(l.is_cleared(&note(1, "Hello", 100)) && l.is_cleared(&note(1, "Hello", 105)), "back with its banner");
+        assert!(!l.is_cleared(&note(2, "Hello", 101)), "said once more is another one");
+        assert!(!l.is_cleared(&note(1, "Hello", 200)) && !l.is_cleared(&note(1, "Bye", 100)), "the number was given again");
+    }
+    #[test]
+    fn one_that_was_out_of_sight_is_no_news() {
+        let mut l = Ledger::default();
+        let (none, one) = (HashSet::new(), HashSet::from([1]));
+        assert_eq!(l.news(&[note(1, "Hello", 100)], &none), [1]);
+        assert!(l.news(&[note(1, "Hello", 100)], &none).is_empty());
+        assert!(l.news(&[note(1, "Hello again", 100)], &one).is_empty(), "changed in its place");
+        assert_eq!(l.news(&[note(1, "Hello", 200), note(2, "Hello", 100)], &none), [1, 2]);
+    }
 }

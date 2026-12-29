@@ -54,6 +54,11 @@ pub fn slot(st: &State, i: Island) -> f32 {
 fn slot_of(st: &State, i: Island) -> f32 {
     SLOT + st.cfg.bar.skin(i).space
 }
+/// The space at the ends of an island. What the gaps between them cannot give comes off here, on both sides.
+pub fn pad(st: &State, usual: f32) -> f32 {
+    let give = (crate::layout::LEAST - crate::layout::GAP - st.cfg.bar.gap).max(0.0) / 2.0;
+    (usual - give).max(usual.min(3.0))
+}
 /// As wide as the rings of the AI limits.
 pub const PADDING: f32 = 40.0;
 /// The sprite of the mark, among those of the apps.
@@ -62,6 +67,7 @@ const SHOT_GAP: f32 = 6.0;
 pub const SHOT_ROUND: f32 = 10.0;
 pub const CODE_SIZE: (f32, f32) = (400.0, 196.0);
 
+use smooth_core::status::Doing;
 /// Lays things out from left to right. Without a painter it only measures.
 struct Flow<'u, 'a, 'p> {
     ui: Option<&'u mut Ui<'a, 'p>>,
@@ -217,6 +223,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
                 [a] => (format!("{}: {}", a.title, doing(a.phase)), Act::Agent(a.id.clone())),
                 _ => ("T3 Code".into(), st.t3().map_or(Act::Toggle(What::Home), |a| Act::App(a.id.clone()))),
             },
+            Pill::Status => (st.status().map(|s| format!("{}: {}", s.app, s.text))?, Act::Toggle(What::Home)),
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Next(_) => (tr("Calendar").into(), Act::Toggle(What::Calendar)),
@@ -416,7 +423,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         }
         _ => {}
     }
-    f.gap(if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 10.0 });
+    f.gap(pad(st, if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 10.0 }));
     // A sign of one's own takes the place of the usual one, or comes first where there is none.
     let own = glyphs::find(&st.cfg.bar.skin(i).icon);
     let sign = |usual: char| own.unwrap_or(usual);
@@ -576,9 +583,8 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             }
         }
         Island::Weather => {
-            f.gap(4.0);
+            f.gap(pad(st, 4.0) - 3.0);
             st.weather.iter().for_each(|w| sky(f, st, w));
-            f.gap(4.0);
         }
         Island::Chat if chat_by_pill(st) => f.icon(sign(g::CHAT), 19.0, if st.talk.waits.is_some() { c.accent } else { c.text }),
         Island::Chat => {
@@ -611,7 +617,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         }
         _ => {}
     }
-    f.gap(if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 14.0 });
+    f.gap(pad(st, if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 14.0 }));
 }
 
 /// Seconds since 1970 in UTC; the state keeps local time.
@@ -630,8 +636,13 @@ pub fn present(st: &State, i: Island) -> bool {
     match i {
         Island::Folders => apart(st).next().is_some(),
         Island::Weather => st.weather.is_some(),
+        Island::Chat => !chat_inside(st),
         _ => true,
     }
+}
+/// Whether the pill has the button of the chat. Without a model there is nobody to talk to.
+pub fn chat_inside(st: &State) -> bool {
+    st.cfg.home.chat_inside && st.cfg.models.chosen().is_some()
 }
 /// The folders on an island of their own.
 fn apart(st: &State) -> impl Iterator<Item = usize> + '_ {
@@ -713,7 +724,7 @@ pub fn by_tray(st: &State) -> bool {
 pub fn after_pill(st: &State) -> bool {
     let part = st.cfg.bar.part(st.cfg.bar.side(Island::Tray));
     let shown: Vec<_> = part.into_iter().filter(|i| present(st, *i)).collect();
-    shown.windows(2).any(|w| (w[0].is_pill() || w[0] == Island::Pill) && w[1] == Island::Tray)
+    shown.windows(2).any(|w| (w[0].is_pill() || matches!(w[0], Island::Pill | Island::Weather)) && w[1] == Island::Tray)
 }
 /// Whether the chat stands right before the pill. The pill has the words then, and the chat only its sign.
 pub fn chat_by_pill(st: &State) -> bool {
@@ -848,10 +859,7 @@ pub fn greeting(st: &State) -> String {
 fn quiet(st: &State) -> String {
     let home = &st.cfg.home;
     let ask = || st.cfg.models.chosen().map(|m| format!("{} {}", tr("Ask"), m.name));
-    let next = || {
-        let midnight = st.today().at(0);
-        st.agenda(st.today()).into_iter().find(|e| e.0 > st.now.max(midnight)).map(|e| format!("{}  {}", st.clock(minutes(e.0)), e.2))
-    };
+    let next = || st.up_next().map(|(at, title)| format!("{}  {title}", st.clock(minutes(at))));
     let due = || {
         let n = st.todos.iter().filter(|t| !t.done).count() as u64;
         (n > 0).then(|| plural(n, "thing to do", "things to do", ["rzecz do zrobienia", "rzeczy do zrobienia", "rzeczy do zrobienia"]))
@@ -873,7 +881,8 @@ pub fn music_color(st: &State) -> Color {
 /// Where the picture of a screenshot sits in the pill.
 pub fn shot_place(st: &State) -> Option<Rect> {
     let (r, z) = (shot_frame(st)?, zoom(st));
-    Some(rect(r.x * z, r.y * z, r.w * z, r.h * z))
+    let x = r.x + if chat_inside(st) && !chat_last(st) { CHAT_W } else { 0.0 };
+    Some(rect(x * z, r.y * z, r.w * z, r.h * z))
 }
 fn shot_frame(st: &State) -> Option<Rect> {
     let p = st.stash.get(st.shot?.id)?.picture?;
@@ -882,23 +891,63 @@ fn shot_frame(st: &State) -> Option<Rect> {
     Some(rect(SHOT_GAP, SHOT_GAP, w, h))
 }
 
+/// The room of the chat button in the pill.
+const CHAT_W: f32 = 36.0;
+/// The button is at the end of the pill that stays put when the pill grows.
+fn chat_last(st: &State) -> bool {
+    st.cfg.bar.side(Island::Pill) == smooth_core::layout::Side::Right
+}
 fn pill(f: &mut Flow, st: &State) {
+    let (inside, last) = (chat_inside(st), chat_last(st));
+    if inside && !last {
+        chat_button(f, st, 3.0);
+    }
+    says(f, st);
+    if inside && last {
+        chat_button(f, st, -3.0);
+    }
+}
+fn chat_button(f: &mut Flow, st: &State, off: f32) {
+    let c = f.c;
+    f.add(CHAT_W, |ui, r| {
+        let r = rect(r.x + off, r.y, r.w, r.h).center(32.0, 32.0);
+        ui.p.icon(g::CHAT, r, 18.0, if st.talk.waits.is_some() { c.accent } else { c.text });
+        let s = ui.spot(r, tr("Ask"), 16.0, Act::App(CHAT.into()));
+        s.alt = Act::Open(What::Menu(Menu::Bar(Some(Island::Pill))));
+        s.tip = Some(tr("Ask").into());
+    });
+}
+/// The button that sends an event away.
+fn pass_over(f: &mut Flow, start: i64, title: String) {
+    f.gap(6.0);
+    f.add(26.0, |ui, r| {
+        ui.icon_button(r.center(26.0, 26.0), g::CLOSE, tr("Do not show this one again"), Act::PassOver(start, title)).tip = Some(tr("Do not show this one again").into());
+    });
+}
+/// What the pill has to say.
+fn says(f: &mut Flow, st: &State) {
     let c = f.c;
     // Two lines, one above the other.
     let lines = |r: Rect| (rect(r.x, r.cy() - 17.0, r.w, 18.0), rect(r.x, r.cy(), r.w, 16.0));
     match st.pill() {
         Pill::Idle => {
             let full = st.cfg.bar.full;
-            f.gap(if full && chat_by_pill(st) { 4.0 } else { 18.0 });
+            // As much on one side as on the other, or it looks askew under the pointer.
+            let end = pad(st, if full && (chat_by_pill(st) || after_pill(st)) { 12.0 } else { 18.0 });
+            let chat = |last| if chat_inside(st) && chat_last(st) == last { end.min(8.0) } else { end };
+            f.gap(chat(false));
             let said = quiet(st);
             let w = f.sh.measure(&said, 13.5, 600, None).0.ceil() + 2.0;
             f.add(w.min(260.0), |ui, r| ui.text(&said, r, 13.5, 600, c.text));
+            if let Some((at, title)) = st.up_next().filter(|_| st.cfg.home.idle == Idle::Useful) {
+                pass_over(f, at, title);
+            }
             // Something is waiting to be read.
             if st.unread() > 0 {
                 f.gap(9.0);
                 f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
             }
-            f.gap(if full && after_pill(st) { 12.0 } else { 18.0 });
+            f.gap(chat(true));
         }
         Pill::Agents => {
             let list = st.busy_agents();
@@ -1048,6 +1097,21 @@ fn pill(f: &mut Flow, st: &State) {
             f.icon(if k.copied { g::CHECK } else { g::COPY }, 14.0, if k.copied { c.good } else { c.dim });
             f.gap(18.0);
         }
+        Pill::Status => {
+            let Some(s) = st.status() else { return };
+            let (sign, col) = match s.doing {
+                Doing::Listening => (g::MIC, c.accent),
+                Doing::Working => (g::MORE, c.accent),
+                Doing::Error => (g::INFO, c.warn),
+                Doing::Done => (g::CHECK, c.good),
+            };
+            f.gap(18.0);
+            f.icon(sign, 16.0, col);
+            f.gap(10.0);
+            let w = f.sh.measure(&s.text, 13.5, 600, None).0.ceil() + 2.0;
+            f.add(w.min(330.0), |ui, r| ui.text(&s.text, r, 13.5, 600, c.text));
+            f.gap(18.0);
+        }
         Pill::Volume => {
             let (v, sign) = match st.overall {
                 Some(v) => (v, loudness(v)),
@@ -1075,7 +1139,8 @@ fn pill(f: &mut Flow, st: &State) {
             f.add(w, |ui, r| ui.text(&e.title, r, 13.0, 600, c.text));
             f.gap(8.0);
             f.text(&if min > 0 { format!("{} {min} min", tr("in")) } else { tr("now").to_string() }, 12.5, 400, c.dim);
-            f.gap(18.0);
+            pass_over(f, e.start, e.title.clone());
+            f.gap(10.0);
         }
     }
 }

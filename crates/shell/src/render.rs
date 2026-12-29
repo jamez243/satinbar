@@ -413,6 +413,11 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "code" => {}
+                    "status" => {
+                        st.code = None;
+                        let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Typer\",\"state\":\"listening\",\"text\":\"Listening…\"}";
+                        st.board.say(1, smooth_core::status::parse(line).unwrap(), Instant::now());
+                    }
                     "volume" => st.volume_until = Some(soon),
                     "overall" => (st.volume_until, st.overall) = (Some(soon), Some(0.425)),
                     "timer" => st.timer = Some(Timer { total: 1500, ends: Instant::now() + Duration::from_secs(1112), paused: None, focus: true }),

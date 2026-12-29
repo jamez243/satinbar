@@ -76,7 +76,10 @@ impl App {
                 }
                 self.set(|c| c.bar.pins = Some(v));
             }
-            Act::Unpin(id) if id == CHAT => self.set(|c| c.bar.order.retain(|i| *i != Island::Chat)),
+            Act::Unpin(id) if id == CHAT => self.set(|c| {
+                c.bar.order.retain(|i| *i != Island::Chat);
+                c.home.chat_inside = false;
+            }),
             Act::Unpin(id) => {
                 let mut v = self.st.pins().to_vec();
                 v.retain(|p| *p != id);
@@ -391,6 +394,11 @@ impl App {
                 }
             }
             Act::NoteDismiss(id) => self.dismiss(id),
+            Act::PassOver(start, title) => {
+                self.st.passed.add(start, &title, self.st.now);
+                let _ = smooth_core::store::save(&crate::app::file("passed.json"), &self.st.passed);
+                self.dirty |= topic::PILL | topic::AGENDA;
+            }
             Act::NotesClear => {
                 let _ = self.to.notes.send(notify::Cmd::Clear);
                 self.st.notes.clear();

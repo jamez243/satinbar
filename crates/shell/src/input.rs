@@ -69,6 +69,10 @@ fn home(key: &str) -> Slot {
 const APP_DRAG: f32 = 5.0;
 const ISLAND_DRAG: f32 = 9.0;
 const TAKE_DRAG: f32 = 6.0;
+/// Whether Windows can show what is in the windows of an app. Of our own it only has an empty page.
+fn pictured(id: &str) -> bool {
+    Desk::by_id(id).is_none()
+}
 /// A click on a preview may be a hurried one.
 const WINDOW_DRAG: f32 = 14.0;
 /// How far one notch of the wheel scrolls.
@@ -323,7 +327,7 @@ impl App {
         let calling = self.revealed.is_some() && self.bars().any(|s| self.at_edge(s));
         let rest = if calling { 1000 } else { 450 };
         let windows = match &spot {
-            Some((Act::App(id), _)) if matches!(hit, Some((_, Slot::Bar(_), _))) => self.st.tasks.iter().find(|t| t.id == *id).filter(|t| !t.windows.is_empty()).map(|t| t.id.clone()),
+            Some((Act::App(id), _)) if matches!(hit, Some((_, Slot::Bar(_), _))) && pictured(id) => self.st.tasks.iter().find(|t| t.id == *id).filter(|t| !t.windows.is_empty()).map(|t| t.id.clone()),
             _ => None,
         };
         if self.soft {
@@ -365,7 +369,7 @@ impl App {
         let mon = self.screens[n].m.id;
         let r = self.abroad(n, r);
         if let (Act::App(id), Slot::Bar(_)) = (&s.act, slot) {
-            if self.st.tasks.iter().any(|t| t.id == *id && !t.windows.is_empty()) {
+            if pictured(id) && self.st.tasks.iter().any(|t| t.id == *id && !t.windows.is_empty()) {
                 if self.soft || self.shown.panel.is_none() {
                     self.open_soft(What::Windows(id.clone()), mon, r);
                 }
@@ -629,6 +633,11 @@ impl App {
             Slide::Space(key) => {
                 let (least, most) = Skin::SPACES;
                 self.set(|c| c.bar.dress(key, |s| s.space = (least + (most - least) * v).round()));
+            }
+            Slide::Gap => {
+                let (least, most) = Bar::GAPS;
+                // In steps of two, so that the usual is easy to find again.
+                self.set(|c| c.bar.gap = ((least + (most - least) * v) / 2.0).round() * 2.0)
             }
             Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
             Slide::Wheel => self.mix(|w| w.hsl = (v * 360.0, if w.hsl.1 < 0.05 { 1.0 } else { w.hsl.1 }, w.hsl.2.clamp(0.15, 0.9))),

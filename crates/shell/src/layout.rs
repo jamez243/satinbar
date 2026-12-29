@@ -8,7 +8,13 @@ use smooth_core::layout::{fit_apps, split, Item, Placed};
 use smooth_core::{rect, Rect};
 
 pub const GAP: f32 = 8.0;
+/// As close as two islands of glass can stand.
+pub const LEAST: f32 = 2.0;
 pub const MARGIN: f32 = 8.0;
+/// Between two islands. The rest of what somebody wants gone comes off the space within them, see [`bar::pad`].
+pub fn gap(st: &State) -> f32 {
+    (GAP + st.cfg.bar.gap).max(LEAST)
+}
 /// Between the bar and the edge it is at. It shrinks with the space on the bar.
 pub fn margin(st: &State) -> f32 {
     2.0 + (MARGIN - 2.0) * bar::ease(st)
@@ -30,20 +36,21 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx) -> Vec<(Island, Rect)> {
     let mid = order.iter().position(|i| *i == Island::Pill).unwrap_or(0);
     let mut items: Vec<_> = order.iter().filter(|i| bar::present(st, **i)).map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } }).collect();
     // Pills can stand closer or further apart: each takes half of that on either side.
-    let space = st.cfg.bar.skins.get(PILLS).map_or(0.0, |s| s.space);
+    let space = st.cfg.bar.skins.get(PILLS).map_or(0.0, |s| s.space).max(LEAST - gap(st));
+    let gap = gap(st);
     // On the full background nothing parts the icons from the network, nor from a pill before them.
-    let pull = if st.cfg.bar.full && bar::after_pill(st) { GAP } else { 0.0 };
-    let join = if st.cfg.bar.full && bar::chat_by_pill(st) { GAP } else { 0.0 };
+    let pull = if st.cfg.bar.full && bar::after_pill(st) { gap } else { 0.0 };
+    let join = if st.cfg.bar.full && bar::chat_by_pill(st) { gap } else { 0.0 };
     let loose = |i: Island| match i {
         Island::Chat => space - join,
-        Island::Tray => -pull - if st.cfg.bar.full && bar::by_tray(st) { GAP } else { 0.0 },
+        Island::Tray => -pull - if st.cfg.bar.full && bar::by_tray(st) { gap } else { 0.0 },
         i if i.is_pill() => space,
         _ => 0.0,
     };
     // The apps take what the others leave.
     let n = st.tasks_on(ctx.monitor).len();
     loop {
-        let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + loose(i.kind) + GAP).sum();
+        let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + loose(i.kind) + gap).sum();
         let (least, room) = (10.0 * bar::zoom(st) + (1 + bar::among(st).len()) as f32 * bar::slot(st, Island::Apps), ctx.w - MARGIN * 2.0 - others);
         ctx.apps = fit_apps(n, bar::slot(st, Island::Apps), least, room);
         if ctx.apps >= n.min(4) && room >= least {
@@ -59,7 +66,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx) -> Vec<(Island, Rect)> {
     }
     items.iter_mut().for_each(|i| i.w += loose(i.kind));
     let items: Vec<_> = items.into_iter().map(|i| (i, st.cfg.bar.side(i.kind))).collect();
-    let placed = split(&items, ctx.w, GAP, MARGIN);
+    let placed = split(&items, ctx.w, gap, MARGIN);
     let bottom = st.cfg.bar.edge == Edge::Bottom;
     let line = if bottom { ctx.h - margin(st) - bar::pill_height(st) / 2.0 } else { margin(st) + bar::pill_height(st) / 2.0 };
     let place = |p: Placed<Island>| {
@@ -223,6 +230,62 @@ mod tests {
             st.cfg.bar.dress(PILLS, |s| s.space = space);
             let now = gap(&st, &mut ctx);
             assert!((now.0 - was.0 - space).abs() < 0.01 && (now.1 - was.1).abs() < 0.01, "{was:?} {now:?}");
+        }
+    }
+    #[test]
+    fn everything_moves_closer_or_further_apart() {
+        let sh = shared();
+        for full in [false, true] {
+            let (mut ctx, mut st) = screen(1920.0, 1080.0);
+            st.cfg.bar.full = full;
+            st.cfg.bar.order = vec![Island::Cpu, Island::Memory, Island::Pill, Island::Apps, Island::Status];
+            // From the words of one to those of the next: the gap and the space within.
+            let mut far = |d: f32| {
+                st.cfg.bar.gap = d;
+                let v = islands(&st, &sh, &mut ctx);
+                assert!(v.windows(2).all(|p| p[1].1.x - p[0].1.right() >= LEAST - 0.01), "{v:?}");
+                (v[1].1.x - v[0].1.right(), v[0].1.w)
+            };
+            let (gap, w) = far(0.0);
+            assert_eq!(far(12.0), (gap + 12.0, w));
+            assert_eq!(far(-6.0), (LEAST, w));
+            let (least, narrow) = far(-20.0);
+            assert!(least == LEAST && (w - narrow - 14.0).abs() <= 1.0, "{w} {narrow}");
+        }
+    }
+    #[test]
+    fn the_chat_in_the_pill_stays_where_it_is() {
+        use crate::state::Toast;
+        use smooth_core::layout::Side;
+        let sh = shared();
+        let (mut ctx, mut st) = screen(1920.0, 1080.0);
+        st.cfg.models.put(smooth_core::config::Endpoint { id: "a".into(), name: "Muse".into(), ..Default::default() });
+        st.cfg.home.chat_inside = true;
+        st.cfg.bar.show(Island::Chat);
+        for side in Side::ALL {
+            st.cfg.bar.keep(Island::Pill, side);
+            let mut chat = |st: &State| {
+                let v = islands(st, &sh, &mut ctx);
+                assert!(!v.iter().any(|i| i.0 == Island::Chat), "not twice");
+                let pill = v.iter().find(|i| i.0 == Island::Pill).unwrap().1;
+                (if side == Side::Right { pill.right() } else { pill.x }, pill.w)
+            };
+            st.toast = None;
+            let was = chat(&st);
+            let note = smooth_platform::notify::Note {
+                id: 1,
+                app: "Mail".into(),
+                aumid: String::new(),
+                title: "A long title of a message".into(),
+                body: "And what it says".into(),
+                at: 0,
+                face: None,
+                link: None,
+            };
+            st.toast = Some(Toast { note, until: std::time::Instant::now() + std::time::Duration::from_secs(60), to: crate::state::To::Sender });
+            let now = chat(&st);
+            assert!(now.1 > was.1 + 40.0);
+            assert!(side == Side::Center || (now.0 - was.0).abs() < 0.01, "{side:?} {was:?} {now:?}");
         }
     }
     #[test]
