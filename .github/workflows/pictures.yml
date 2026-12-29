@@ -1,8 +1,8 @@
-# Draws the pictures of the README with the newest release. They are looked at and committed by hand.
+# Draws the pictures of the README. They are looked at and committed by hand.
 name: pictures
 on:
   pull_request:
-    paths: [docs/pictures.sh, docs/images/satin.jpg, .github/workflows/pictures.yml]
+    paths: [docs/pictures.sh, docs/pictures.toml, docs/images/satin.jpg, crates/shell/src/render.rs, .github/workflows/pictures.yml]
   workflow_dispatch:
 
 permissions:
@@ -14,12 +14,29 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - run: gh release download --pattern satinbar.exe
-      - run: docs/pictures.sh ./satinbar.exe pictures
+      - run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pictures-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --locked -p smooth-shell
+      # Programs with icons that people know, and the typeface of the pictures.
+      - run: choco install -y --no-progress vlc inkscape audacity | tail -5
+        continue-on-error: true
+      - shell: pwsh
+        run: |
+          $name = 'GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf'
+          $to = "$env:WINDIR\Fonts\GoogleSansFlex.ttf"
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesansflex/$([uri]::EscapeDataString($name))" -OutFile $to
+          New-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts' -Name 'Google Sans Flex (TrueType)' -Value 'GoogleSansFlex.ttf' -Force | Out-Null
+          Restart-Service FontCache -Force -ErrorAction Continue
+          'Garden plan.txt', 'Packing list.txt', 'Recipes.txt' | ForEach-Object { Set-Content "C:\Users\Public\Documents\$_" 'Made up for a picture.' }
+      - run: docs/pictures.sh ./target/debug/smooth.exe pictures
       - uses: actions/upload-artifact@v4
         with:
           name: pictures

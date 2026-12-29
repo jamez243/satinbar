@@ -55,6 +55,9 @@ pub fn run(args: &[String]) -> Result<()> {
         if has("many") {
             many(&mut st);
         }
+        if has("lived") {
+            lived(&mut st);
+        }
         for change in args.iter().filter_map(|a| a.strip_prefix("set=")) {
             match st.cfg.with(change) {
                 Some(c) => st.cfg = c,
@@ -437,25 +440,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             What::Quick(Quick::Main)
         }
         "tray-quick" | "tray-pins" | "tray-bar" | "tray-ask" | "tray-arrow" => {
-            for (id, label) in [
-                ("Microsoft.Windows.Explorer", "Explorer"),
-                (r"C:\Windows\System32\notepad.exe", "Notepad"),
-                (r"C:\Windows\System32\Taskmgr.exe", "Task Manager"),
-                ("MSEdge", "Microsoft Edge"),
-                (r"C:\Windows\System32\SnippingTool.exe", "Snipping Tool"),
-                (r"C:\Windows\System32\mstsc.exe", "Remote Desktop"),
-            ] {
-                let Some(p) = crate::icons::load(id, None) else { continue };
-                let i = st.tray.len();
-                st.icons.borrow_mut().insert(format!("tray:{i}"), Some(Bitmap::new(p.w, p.h, p.bgra.clone())));
-                let mut icon = os::tray::Icon::default();
-                (icon.tip, icon.pin_key) = (label.into(), id.into());
-                st.tray_exe.push(id.into());
-                st.tray_path.push(String::new());
-                icon.image = Some(Arc::new(p));
-                st.tray.push(icon);
-                if matches!(i, 0 | 2 | 3) {
-                    st.cfg.bar.toggle_tray_pin(id);
+            tray(st);
+            for i in [0, 2, 3] {
+                if let Some(id) = st.tray_exe.get(i).cloned() {
+                    st.cfg.bar.toggle_tray_pin(&id);
                 }
             }
             match name {
@@ -825,6 +813,69 @@ fn many(st: &mut State) {
         Plan { balance: Money::new(12.4, "USD"), ..plan("OpenRouter", "OpenRouter", vec![]) },
     ];
     st.cfg.ai.accounts = st.accounts.iter().map(|p| (p.id.clone(), Showing::Bar)).collect();
+}
+/// Icons next to the clock, of programs that come with Windows.
+fn tray(st: &mut State) {
+    for (id, label) in [
+        ("Microsoft.Windows.Explorer", "Explorer"),
+        (r"C:\Windows\System32\notepad.exe", "Notepad"),
+        (r"C:\Windows\System32\Taskmgr.exe", "Task Manager"),
+        ("MSEdge", "Microsoft Edge"),
+        (r"C:\Windows\System32\SnippingTool.exe", "Snipping Tool"),
+        (r"C:\Windows\System32\mstsc.exe", "Remote Desktop"),
+    ] {
+        let Some(p) = crate::icons::load(id, None) else { continue };
+        let i = st.tray.len();
+        st.icons.borrow_mut().insert(format!("tray:{i}"), Some(Bitmap::new(p.w, p.h, p.bgra.clone())));
+        let mut icon = os::tray::Icon::default();
+        (icon.tip, icon.pin_key) = (label.into(), id.into());
+        st.tray_exe.push(id.into());
+        st.tray_path.push(String::new());
+        icon.image = Some(Arc::new(p));
+        st.tray.push(icon);
+    }
+}
+/// A computer that somebody uses every day, for the pictures in the README: programs with icons of their own, a model that
+/// runs here and icons next to the clock. What the bar looks like comes with `set=`.
+fn lived(st: &mut State) {
+    quiet(st);
+    st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
+    let model = smooth_core::local::Loaded { name: "Qwen3-8B".into(), id: "m".into(), vram: Some(9 << 30) };
+    st.local = Some(Local { name: "Muse".into(), models: vec![model], trouble: None, card: Some((9 << 30, 24 << 30)) });
+    tray(st);
+    st.cfg.bar.tray_pins = st.tray_exe.iter().skip(1).cloned().collect();
+    let more = [
+        ("Firefox", r"C:\Program Files\Mozilla Firefox\firefox.exe"),
+        ("Chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+        ("VLC", r"C:\Program Files\VideoLAN\VLC\vlc.exe"),
+        ("Inkscape", r"C:\Program Files\Inkscape\bin\inkscape.exe"),
+        ("Audacity", r"C:\Program Files\Audacity\Audacity.exe"),
+        ("Git", r"C:\Program Files\Git\git-bash.exe"),
+        ("Notepad", r"C:\Windows\System32\notepad.exe"),
+        ("Task Manager", r"C:\Windows\System32\Taskmgr.exe"),
+        ("Remote Desktop", r"C:\Windows\System32\mstsc.exe"),
+        ("Registry Editor", r"C:\Windows\regedit.exe"),
+    ];
+    st.apps.retain(|a| ["Explorer", "Terminal", "Settings", "Microsoft Edge"].contains(&a.name.as_str()));
+    st.apps.extend(more.into_iter().filter(|m| std::path::Path::new(m.1).exists()).map(|(name, path)| os::apps::App { id: path.into(), name: name.into(), target: path.into(), ..Default::default() }));
+    st.apps.sort_by_key(|a| a.name.to_lowercase());
+    let id = |name: &str| st.apps.iter().find(|a| a.name == name).map(|a| a.id.clone());
+    st.taskbar_pins = ["Explorer", "Firefox", "Terminal", "VLC", "Inkscape", "Audacity", "Settings"].into_iter().filter_map(id).collect();
+    (st.tasks, st.wins) = (vec![], vec![]);
+    (st.owner, st.attention, st.badges, st.numbers) = Default::default();
+    for (i, id) in st.taskbar_pins.iter().enumerate() {
+        let window = 100 + i as isize;
+        let open = i < 3;
+        st.tasks.push(Task { id: id.clone(), windows: if open { vec![window] } else { vec![] }, pinned: true });
+        if open {
+            st.owner.insert(window, id.clone());
+            let title = ["Pictures", "Ideas for the garden", "~/projects"][i];
+            st.wins.push(os::wins::Win { hwnd: window, title: title.into(), aumid: id.clone(), exe: String::new(), pid: 1, minimized: false, monitor: 1 });
+        }
+    }
+    st.active = 101;
+    st.opened = st.wins.iter().map(|w| w.hwnd).collect();
+    st.recent = ["Garden plan.txt", "Packing list.txt", "Recipes.txt"].map(|n| (n.to_string(), format!(r"C:\Users\Public\Documents\{n}"))).to_vec();
 }
 /// Nothing is going on.
 fn quiet(st: &mut State) {
