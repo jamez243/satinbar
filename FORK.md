@@ -66,7 +66,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - Windows keeps the key in its Credential Manager. It is not in the settings file and not in the log.
 - Smooth asks a model only when you press a button that says so. For a folder it sends your words and the names of your apps. The answer panel says where a question goes.
 - **Ask from the pill.** Click the dynamic pill and type: the field at the bottom is ready. *Settings → Dynamic pill* can put it away.
-- **Conversations.** Each question opens the chat, with earlier ones on the left. *Settings → Areas of the bar → Pills → Chat with a model* puts a button for it on the bar. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
+- **Conversations.** Each question opens the chat, with earlier ones on the left. Once a model is set up, a button for it stands just left of the dynamic pill. Take it off in *Settings → Bar* and it stays off. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
 - **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, just left of the dynamic pill. Drag it elsewhere and it gets words. A chat that was pinned among the apps moves there by itself.
 - **The dot in the quiet pill** shows only while there are notifications.
 - **The quiet pill** says what comes next: an event today, what is to do, or whom to ask. *Settings → Dynamic pill* can make it the date, a greeting or your own words.

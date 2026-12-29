@@ -405,6 +405,8 @@ pub struct Bar {
     pub skins: BTreeMap<String, Skin>,
     /// Parts of pills that were taken off, as `cpu graph`.
     pub without: Vec<String>,
+    /// The chat was put next to the pill once. Whoever takes it off does not get it again.
+    pub chat_placed: bool,
 }
 
 /// How an island looks, and what it does under the pointer.
@@ -855,6 +857,7 @@ impl Default for Bar {
             folders: vec![],
             skins: BTreeMap::new(),
             without: vec![],
+            chat_placed: false,
         }
     }
 }
@@ -974,6 +977,10 @@ impl Config {
         for bar in std::iter::once(&mut self.bar).chain(self.modes.list.iter_mut().map(|m| &mut m.bar)) {
             bar.order.retain(|i| !matches!(i, Island::Own(n) if !seen.contains(n)));
             bar.repair();
+            // Once there is a model to talk to, the chat takes its place next to the pill, one time.
+            if !self.models.list.is_empty() && !std::mem::replace(&mut bar.chat_placed, true) {
+                bar.show(Island::Chat);
+            }
         }
         let m = &mut self.modes;
         for name in [&mut m.current, &mut m.game, &mut m.back] {
@@ -1258,7 +1265,8 @@ mod tests {
         assert_eq!((m.chosen().unwrap().name.as_str(), m.list[1].id.as_str()), ("one", "model-2"));
         m.list.remove(0);
         assert_eq!((m.chosen().unwrap().name.as_str(), m.free_id().as_str()), ("two", "model-1"));
-        let c = Config { models: m, ..Default::default() };
+        let mut c = Config { models: m, ..Default::default() };
+        c.repair();
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
     }
     #[test]
@@ -1302,6 +1310,20 @@ mod tests {
         let old = "[general]\nmedia_keys = true\n";
         assert!(!Config::parse(old).general.sonar_bridge);
         assert!(Config::parse(&format!("{old}sonar_bridge = true\n")).general.sonar_bridge);
+    }
+    #[test]
+    fn the_chat_comes_to_the_pill_once() {
+        let bar = |order: &str, rest: &str| Config::parse(&format!("[bar]\norder = [{order}]\n{rest}"));
+        let model = "[[models.list]]\nid = \"model-1\"\nname = \"Muse\"\n";
+        let usual = "\"cpu\", \"pill\", \"apps\", \"status\"";
+        assert!(!bar(usual, "").bar.order.contains(&Island::Chat), "nobody to talk to yet");
+        let mut c = bar(usual, model);
+        let part = c.bar.part(c.bar.side(Island::Pill));
+        assert!(part.windows(2).any(|w| w == [Island::Chat, Island::Pill]), "{part:?}");
+        c.bar.order.retain(|i| *i != Island::Chat);
+        assert!(!Config::parse(&toml::to_string_pretty(&c).unwrap()).bar.order.contains(&Island::Chat), "taken off is taken off");
+        let c = bar("\"pill\", \"apps\", \"status\", \"chat\"", model);
+        assert_eq!(c.bar.order.last(), Some(&Island::Chat), "it stays where somebody put it");
     }
     #[test]
     fn a_pinned_chat_moves_next_to_the_pill() {

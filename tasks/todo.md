@@ -203,3 +203,8 @@ Rules for all of it: a model hears nothing until you click or press Enter; the p
 - [x] The chat stands just left of the pill. The dot of the pill shows only for notifications.
 - [x] The README lists what this fork changes.
 - [ ] On the real computer: the microphone, a shortcut, a light in Home Assistant, Game mode and back, dragging between the columns
+
+# Round 13: the chat button for everyone
+
+- [x] 0.5.1006 moved only a chat that was pinned. Now the button takes its place beside the pill once a model is set up, one time for each saved bar. Taken off, it stays off.
+- [ ] See it on the real computer after the update
