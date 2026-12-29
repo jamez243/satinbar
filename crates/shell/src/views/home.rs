@@ -58,6 +58,8 @@ struct Parts {
     /// How tall the list under the tabs is.
     list: Option<f32>,
     events: usize,
+    /// The field for a question to a model.
+    ask: bool,
 }
 impl Parts {
     fn height(&self, st: &State, weeks: usize) -> f32 {
@@ -75,7 +77,7 @@ impl Parts {
         if st.cfg.home.calendar {
             y += 34.0 + 22.0 + weeks as f32 * 40.0 + 8.0 + self.events as f32 * EVENT + 8.0 + 40.0 + 10.0;
         }
-        if st.cfg.home.ask {
+        if self.ask {
             y += ASK + 10.0;
         }
         // Below the last part there is a margin instead of a gap.
@@ -86,10 +88,10 @@ impl Parts {
 /// list gets shorter. What is above the calendar leaves only for the whole month, and is back when that is closed.
 fn parts(st: &State, ctx: Ctx) -> Parts {
     let (h, room) = (&st.cfg.home, crate::layout::room(st, ctx));
-    let mut p = Parts { media: h.media && st.track.is_some(), timer: h.timer, list: tab(st).map(|_| SHORT), events: 1 };
+    let mut p = Parts { media: h.media && st.track.is_some(), timer: h.timer, list: tab(st).map(|_| SHORT), events: 1, ask: h.ask };
     if h.calendar && st.month {
         // As for the longest month, so that nothing comes and goes from one to the next.
-        let leaving: [fn(&mut Parts); 3] = [|p| p.list = None, |p| p.timer = false, |p| p.media = false];
+        let leaving: [fn(&mut Parts); 4] = [|p| p.list = None, |p| p.timer = false, |p| p.media = false, |p| p.ask = false];
         for leave in leaving {
             if p.height(st, 6) > room {
                 leave(&mut p);
@@ -166,7 +168,7 @@ pub fn draw(ui: &mut Ui) {
     }
     ui.text(&date, rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
 
-    if st.cfg.home.ask {
+    if parts.ask {
         let mut r = a.cut_bottom(ASK);
         a.cut_bottom(10.0);
         match st.cfg.models.chosen() {
@@ -813,6 +815,7 @@ mod tests {
     fn every_event_of_a_full_day_can_be_reached() {
         let easel = Easel::new();
         let mut st = state();
+        st.cfg.home.calendar = true;
         st.own = (8..15).map(|h| smooth_core::store::OwnEvent { title: "Lunch".into(), start: st.day.at(h * 60) }).collect();
         let ctx = screen(1080.0);
         let (list, total) = easel.draw(&st, ctx, size(&st, ctx), draw).day.unwrap();
@@ -843,6 +846,7 @@ mod tests {
     fn a_new_event_can_be_typed_on_a_low_screen() {
         let easel = Easel::new();
         let mut st = state();
+        st.cfg.home.calendar = true;
         // Six weeks, and more on that day than is ever shown.
         st.day = smooth_core::date::Date::new(2026, 8, 14);
         st.own = (8..14).map(|h| smooth_core::store::OwnEvent { title: "Lunch".into(), start: st.day.at(h * 60) }).collect();

@@ -943,7 +943,7 @@ mod tests {
     fn project_opens_the_windows_chooser() {
         use crate::ui::tests::{screen, state, Easel};
         let mut st = state();
-        st.cfg.boxes.list[0].does = smooth_core::boxes::Does::Project;
+        st.cfg.boxes.list[1].does = smooth_core::boxes::Does::Project;
         let ctx = screen(1080.0);
         let out = Easel::new().draw(&st, ctx, size(&st, ctx, Quick::Main), |ui| draw(ui, Quick::Main));
         let spot = out.spots.iter().find(|s| s.label == tr("Project")).unwrap();
