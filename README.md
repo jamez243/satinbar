@@ -13,7 +13,7 @@ written in Rust, drawn by the compositor that Windows itself uses. No browser en
 
 ## What this fork changes
 
-This is a fork of [fursonek/smooth](https://github.com/fursonek/smooth), built on its version 0.7.0. Everything below was added or
+This is a fork of [fursonek/smooth](https://github.com/fursonek/smooth), built on its version 0.7.1. Everything below was added or
 changed here, and the upright bar of 0.7.0 was left out. [FORK.md](FORK.md) says how each part is used.
 
 **The bar**

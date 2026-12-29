@@ -8,33 +8,36 @@ const ANYWAY: u32 = 40;
 
 /// Asked once every turn, with the mark as it is now.
 pub struct Looks<M> {
+    after: u32,
+    anyway: u32,
     mark: Option<M>,
     more: u32,
     skipped: u32,
 }
 impl<M> Default for Looks<M> {
     fn default() -> Self {
-        Looks { mark: None, more: 0, skipped: 0 }
+        Looks { after: AFTER, anyway: ANYWAY, mark: None, more: 0, skipped: 0 }
     }
 }
 impl<M: PartialEq> Looks<M> {
+    /// For turns shorter than the usual second and a half: as many more of them.
+    pub fn every(turn: Duration) -> Self {
+        let more = (1500 / turn.as_millis().max(1) as u32).max(1);
+        Looks { after: AFTER * more, anyway: ANYWAY * more, ..Default::default() }
+    }
     /// Is it worth a look? Without a mark it always is.
     pub fn due(&mut self, mark: Option<M>) -> bool {
         if mark.is_none() || mark != self.mark {
             self.mark = mark;
-            self.more = AFTER;
+            self.more = self.after;
         } else if self.more > 0 {
             self.more -= 1;
-        } else if self.skipped < ANYWAY {
+        } else if self.skipped < self.anyway {
             self.skipped += 1;
             return false;
         }
         self.skipped = 0;
         true
-    }
-    /// Nothing is left to be looked at until something changes.
-    pub fn quiet(&self) -> bool {
-        self.more == 0
     }
     /// The last look was not the whole truth, or something is about to change.
     pub fn again(&mut self) {
@@ -105,12 +108,18 @@ mod tests {
         (0..n).filter(|_| l.due(mark)).count()
     }
     #[test]
+    fn short_turns_look_for_just_as_long() {
+        let mut l = Looks::every(Duration::from_millis(250));
+        assert!(l.due(Some(1)));
+        assert_eq!(turns(&mut l, Some(1), 40), 6 * AFTER as usize);
+        assert_eq!(turns(&mut l, Some(1), 6 * ANYWAY as usize - 28), 0);
+        assert!(l.due(Some(1)), "a minute later there is a look anyway");
+    }
+    #[test]
     fn nothing_new_is_not_looked_at() {
         let mut l = Looks::default();
         assert!(l.due(Some(1)), "the first time there is always something to see");
-        assert!(!l.quiet());
         assert_eq!(turns(&mut l, Some(1), 40), AFTER as usize);
-        assert!(l.quiet());
         assert!(l.due(Some(2)), "a change is seen in the same turn");
     }
     #[test]
