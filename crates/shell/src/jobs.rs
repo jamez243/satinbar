@@ -1,6 +1,7 @@
 //! Work done away from the interface: files, network, pictures. Each job sends its result back.
 use crate::state::Local;
 use smooth_core::agents::Agent;
+use smooth_core::boxes::{self, Thing};
 use smooth_core::color::Color;
 use smooth_core::config::{Endpoint, Own, Provider};
 use smooth_core::date::{self, Date};
@@ -44,6 +45,13 @@ pub enum Msg {
     Copied(Copied),
     /// The pointer moves with something dragged out of the stash.
     Dragged,
+    /// What a box is to open.
+    Program(usize, String),
+    NotOpened(String),
+    /// What there is in Home Assistant.
+    Things(u64, Result<Vec<Thing>, String>),
+    /// Whether one of them is on; `true` if its box was pressed.
+    Thing(String, bool, Result<bool, String>),
     /// It has been let go; `true` when somebody took it.
     Taken(bool),
     Icon(String, Option<Pixels>),
@@ -896,6 +904,52 @@ pub fn choose_script(link: &Link) {
         if let Some(p) = crate::pick::script() {
             link.send(Msg::Script(p));
         }
+    });
+}
+pub fn choose_program(link: &Link, n: usize) {
+    let link = link.clone();
+    thread("program", move || {
+        if let Some(p) = crate::pick::program() {
+            link.send(Msg::Program(n, p));
+        }
+    });
+}
+fn house(r: impl Fn(&str) -> Result<llm::Request, llm::Bad>) -> Result<String, String> {
+    let key = os::vault::get(crate::boxes::KEY).unwrap_or_default();
+    let r = r(&key).map_err(|b| wrong(b).to_string())?;
+    match web::call(&r) {
+        Ok((200, text)) => Ok(text),
+        Ok((401 | 403, _)) => Err(tr("Home Assistant does not take this key").into()),
+        Ok((404, _)) => Err(tr("Home Assistant does not know it").into()),
+        Ok((code, text)) => Err(llm::trouble(code, &text)),
+        Err(e) => Err(format!("{} ({})", tr("Nobody answers there"), e.message().trim())),
+    }
+}
+pub fn house_all(link: &Link, at: String, run: u64) {
+    let link = link.clone();
+    thread("house", move || {
+        let r = house(|k| boxes::all(&at, k)).and_then(|t| boxes::things(&t).ok_or_else(|| tr("Something answers there, but not Home Assistant").into()));
+        link.send(Msg::Things(run, r));
+    });
+}
+/// Whether a thing is on, after pressing it or without.
+pub fn house_state(link: &Link, at: String, id: String, press: bool) {
+    let link = link.clone();
+    thread("house", move || {
+        let ask = || {
+            if press {
+                house(|k| boxes::press(&at, k, &id))?;
+                if !boxes::stays(&id) {
+                    return Ok(false);
+                }
+                // A lamp says so a moment later.
+                std::thread::sleep(Duration::from_millis(700));
+            }
+            let text = house(|k| boxes::state(&at, k, &id))?;
+            boxes::one(&text).map(|t| t.on).ok_or_else(|| tr("Something answers there, but not Home Assistant").into())
+        };
+        let r = ask();
+        link.send(Msg::Thing(id, press, r));
     });
 }
 pub fn save_theme(link: &Link, text: String) {

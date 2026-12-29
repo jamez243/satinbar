@@ -913,7 +913,7 @@ impl App {
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
             // The list of models below shows what fits.
-            Field::ModelUrl | Field::Model => self.dirty |= topic::VIEW,
+            Field::ModelUrl | Field::Model | Field::BoxFind => self.dirty |= topic::VIEW,
             _ => {}
         }
     }

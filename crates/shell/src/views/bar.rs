@@ -155,7 +155,11 @@ pub fn draw(ui: &mut Ui, i: Island) {
         s.detail = detail(st, i);
         s.take = st.shot.map(|s| s.id).filter(|_| i == Island::Pill && st.pill() == Pill::Shot);
         // Without words on it, it says them when pointed at.
-        s.tip = (i == Island::Ai && st.cfg.ai.detail == Detail::Rings).then(|| s.detail.clone());
+        s.tip = match i {
+            Island::Ai if st.cfg.ai.detail == Detail::Rings => Some(s.detail.clone()),
+            Island::Chat if chat_by_pill(st) => Some(s.label.clone()),
+            _ => None,
+        };
     }
     island(&mut Flow { ui: Some(ui), sh, c, x: 0.0, h }, st, ctx, i);
 }
@@ -180,6 +184,7 @@ fn detail(st: &State, i: Island) -> String {
         Island::ScreenTime => span(st.screen.total(Date::of(st.now))),
         Island::Own(id) => super::making::find(st, id).map_or(String::new(), |o| super::making::shown(st, o)),
         Island::Model => super::making::model_line(st).0,
+        Island::Pill if st.pill() == Pill::Idle && st.unread() > 0 => format!("{}: {}", tr("Notifications"), st.unread()),
         Island::Chat if st.talk.waits.is_some() => tr("Thinking…").into(),
         Island::Chat => st.cfg.models.chosen().map_or(String::new(), |m| m.name.clone()),
         Island::Weather => st.weather.as_ref().map_or(String::new(), |w| format!("{}, {}", degrees(st, w.temp), super::widgets::sky_name(w.sky))),
@@ -227,6 +232,8 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::Model => w("Local model"),
+        // As the button among the apps does: a window that stays.
+        Island::Chat if chat_by_pill(st) => Some((tr("Ask").into(), Act::App(CHAT.into()))),
         Island::Chat => Some((tr("Ask").into(), Act::Toggle(What::Ask))),
         Island::Weather => st.weather.as_ref().map(|_| (tr("Weather").into(), Act::Toggle(What::Weather))),
         Island::Own(id) => Some((super::making::find(st, id)?.name.clone(), Act::Toggle(What::Widget(i)))),
@@ -409,7 +416,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         }
         _ => {}
     }
-    f.gap(10.0);
+    f.gap(if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 10.0 });
     // A sign of one's own takes the place of the usual one, or comes first where there is none.
     let own = glyphs::find(&st.cfg.bar.skin(i).icon);
     let sign = |usual: char| own.unwrap_or(usual);
@@ -573,6 +580,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             st.weather.iter().for_each(|w| sky(f, st, w));
             f.gap(4.0);
         }
+        Island::Chat if chat_by_pill(st) => f.icon(sign(g::CHAT), 19.0, if st.talk.waits.is_some() { c.accent } else { c.text }),
         Island::Chat => {
             f.icon(sign(g::CHAT), 15.0, c.accent);
             f.gap(7.0);
@@ -603,7 +611,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         }
         _ => {}
     }
-    f.gap(14.0);
+    f.gap(if i == Island::Chat && chat_by_pill(st) { 7.0 } else { 14.0 });
 }
 
 /// Seconds since 1970 in UTC; the state keeps local time.
@@ -705,7 +713,13 @@ pub fn by_tray(st: &State) -> bool {
 pub fn after_pill(st: &State) -> bool {
     let part = st.cfg.bar.part(st.cfg.bar.side(Island::Tray));
     let shown: Vec<_> = part.into_iter().filter(|i| present(st, *i)).collect();
-    shown.windows(2).any(|w| w[0].is_pill() && w[1] == Island::Tray)
+    shown.windows(2).any(|w| (w[0].is_pill() || w[0] == Island::Pill) && w[1] == Island::Tray)
+}
+/// Whether the chat stands right before the pill. The pill has the words then, and the chat only its sign.
+pub fn chat_by_pill(st: &State) -> bool {
+    let part = st.cfg.bar.part(st.cfg.bar.side(Island::Pill));
+    let shown: Vec<_> = part.into_iter().filter(|i| present(st, *i)).collect();
+    shown.windows(2).any(|w| w == [Island::Chat, Island::Pill])
 }
 /// The icons that were pinned, and the way to the others.
 fn tray(f: &mut Flow, st: &State) {
@@ -874,13 +888,17 @@ fn pill(f: &mut Flow, st: &State) {
     let lines = |r: Rect| (rect(r.x, r.cy() - 17.0, r.w, 18.0), rect(r.x, r.cy(), r.w, 16.0));
     match st.pill() {
         Pill::Idle => {
-            f.gap(18.0);
-            f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
-            f.gap(9.0);
+            let full = st.cfg.bar.full;
+            f.gap(if full && chat_by_pill(st) { 4.0 } else { 18.0 });
             let said = quiet(st);
             let w = f.sh.measure(&said, 13.5, 600, None).0.ceil() + 2.0;
             f.add(w.min(260.0), |ui, r| ui.text(&said, r, 13.5, 600, c.text));
-            f.gap(20.0);
+            // Something is waiting to be read.
+            if st.unread() > 0 {
+                f.gap(9.0);
+                f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
+            }
+            f.gap(if full && after_pill(st) { 12.0 } else { 18.0 });
         }
         Pill::Agents => {
             let list = st.busy_agents();

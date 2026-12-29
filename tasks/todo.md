@@ -199,4 +199,7 @@ Rules for all of it: a model hears nothing until you click or press Enter; the p
 - [x] The *Sound* box opens the speakers and microphones. The speaker in the slider mutes, the sun switches automatic brightness, and the arrow for the mixer has the place of the headphones.
 - [x] A pinned tray icon is on the bar or behind the arrow, never both.
 - [x] *Settings → Bar*: left, middle and right as columns, to drag between, add to and take off.
-- [ ] Something better for Power, Focus, Dark, Screenshot, Colour picker and Accessibility: wait for the user's pick
+- [x] The boxes of quick settings can be changed: *Settings → Quick settings*. At first Local AI, Mic, Game mode, two that open anything and one for Home Assistant take the place of Power, Focus, Dark, Screenshot, Colour picker and Accessibility.
+- [x] The chat stands just left of the pill. The dot of the pill shows only for notifications.
+- [x] The README lists what this fork changes.
+- [ ] On the real computer: the microphone, a shortcut, a light in Home Assistant, Game mode and back, dragging between the columns

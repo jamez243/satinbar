@@ -1,5 +1,6 @@
 //! Quick settings: what the status island grows into.
 use super::bar::{battery_glyph, net_glyph, percent, volume_glyph};
+use super::boxes;
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::config::Island;
@@ -122,14 +123,21 @@ fn wide(ui: &mut Ui, r: Rect, glyph: char, title: &str, sub: &str, on: bool, act
     ui.text(sub, rect(a.x, a.cy() + 1.0, a.w, 16.0), 11.5, 400, c.dim);
 }
 
-fn small(ui: &mut Ui, r: Rect, glyph: char, label: &str, on: Option<bool>, act: Act) {
+/// The wide one of the boxes the user can change.
+pub fn wide_box(ui: &mut Ui, r: Rect, f: boxes::Face, act: Act, more: Option<Act>) {
+    wide(ui, r, ' ', &f.title, &f.sub, f.on == Some(true), act, more);
     let c = ui.c;
-    let lit = on == Some(true);
+    let i = rect(r.x + 11.0, r.cy() - 18.0, 36.0, 36.0);
+    boxes::sign(ui, &f, i, 16.0, if f.on == Some(true) { c.on_accent } else { c.text });
+}
+pub fn small(ui: &mut Ui, r: Rect, f: boxes::Face, act: Act) {
+    let c = ui.c;
+    let lit = f.on == Some(true);
     ui.p.fill(r, 15.0, if lit { c.accent } else { c.card });
-    ui.p.icon(glyph, rect(r.x, r.y + 9.0, r.w, 24.0), 17.0, if lit { c.on_accent } else { c.text });
-    ui.center(label, rect(r.x + 3.0, r.bottom() - 25.0, r.w - 6.0, 16.0), 10.8, 400, if lit { c.on_accent } else { c.dim });
-    let s = ui.spot(r, label, 15.0, act);
-    if let Some(v) = on {
+    boxes::sign(ui, &f, rect(r.x, r.y + 9.0, r.w, 24.0), 17.0, if lit { c.on_accent } else { c.text });
+    ui.center(&f.title, rect(r.x + 3.0, r.bottom() - 25.0, r.w - 6.0, 16.0), 10.8, 400, if lit { c.on_accent } else { c.dim });
+    let s = ui.spot(r, &f.title, 15.0, act);
+    if let Some(v) = f.on {
         s.role = Role::Toggle(v);
     }
 }
@@ -260,9 +268,18 @@ fn main(ui: &mut Ui, mut a: Rect) {
         Act::Open(What::Quick(Quick::Devices)),
         Some(Act::Open(What::Quick(Quick::Devices))),
     );
-    let plan = st.mode.map(mode_name).or(st.plans.iter().find(|p| p.active).map(|p| p.name.as_str())).unwrap_or("");
-    let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
-    wide(ui, row[1], if saver { g::LEAF } else { g::SPEED }, tr("Power"), plan, saver, Act::Open(What::Quick(Quick::Power)), Some(Act::Open(What::Quick(Quick::Power))));
+    if let Some(f) = boxes::face(st, 0) {
+        let act = f.act.clone();
+        // An arrow only where it opens something of ours.
+        let more = matches!(act, Act::Open(_)).then(|| act.clone());
+        let two = more.is_some();
+        wide_box(ui, row[1], f, act, more);
+        edits(ui, 0);
+        if two {
+            let k = ui.out.spots.len();
+            ui.out.spots[k - 2].alt = Act::BoxEdit(0);
+        }
+    }
     a.cut_top(12.0);
     if let Some(s) = brightness(st, ui.ctx) {
         let auto = st.cfg.light.auto;
@@ -317,29 +334,21 @@ fn main(ui: &mut Ui, mut a: Rect) {
 }
 
 fn shortcuts(ui: &mut Ui, mut a: Rect) {
-    let (st, c) = (ui.st, ui.c);
-    let focus = st.timer.as_ref().is_some_and(|t| t.focus);
-    let tiles: [(char, &str, Option<bool>, Act); 8] = [
-        (g::BELL, tr("Quiet"), Some(st.cfg.alerts.do_not_disturb), Act::Set(Rc::new(|c| c.alerts.do_not_disturb ^= true))),
-        (g::FOCUS, tr("Focus"), Some(focus), if focus { Act::TimerStop } else { Act::Focus }),
-        (g::BRUSH, if c.dark { tr("Dark") } else { tr("Light") }, Some(c.dark), {
-            let dark = c.dark;
-            Act::Set(Rc::new(move |c| c.look.theme = if dark { smooth_core::config::Theme::Light } else { smooth_core::config::Theme::Dark }))
-        }),
-        (g::PICTURE, tr("Screenshot"), None, Act::Url("ms-screenclip:".into())),
-        (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
-        (g::NIGHT, tr("Night light"), None, Act::Url("ms-settings:nightlight".into())),
-        (g::CAST, tr("Cast"), None, Act::Url("ms-settings-connectabledevices:devicediscovery".into())),
-        (g::ACCESS, tr("Accessibility"), None, Act::Url("ms-settings:easeofaccess".into())),
-    ];
-    let mut it = tiles.into_iter();
-    for _ in 0..2 {
-        for r in a.cut_top(66.0).columns(4, 8.0) {
-            if let Some((gl, l, on, act)) = it.next() {
-                small(ui, r, gl, l, on, act);
+    for from in [1, 5] {
+        for (n, r) in (from..).zip(a.cut_top(66.0).columns(4, 8.0)) {
+            if let Some(f) = boxes::face(ui.st, n) {
+                let act = f.act.clone();
+                small(ui, r, f, act);
+                edits(ui, n);
             }
         }
         a.cut_top(8.0);
+    }
+}
+/// A right click on the box that was just drawn leads to its settings.
+fn edits(ui: &mut Ui, n: usize) {
+    if let Some(s) = ui.out.spots.last_mut() {
+        s.alt = Act::BoxEdit(n);
     }
 }
 

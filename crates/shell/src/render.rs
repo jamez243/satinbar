@@ -250,8 +250,14 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     if name == "tray-ask" {
                         st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
                         st.cfg.bar.full = true;
-                        let at = st.cfg.bar.order.iter().position(|i| *i == Island::Tray).unwrap_or(0);
-                        st.cfg.bar.order.insert(at, Island::Chat);
+                        st.cfg.home.idle = smooth_core::config::Idle::Ask;
+                        st.cfg.bar.show(Island::Chat);
+                        st.cfg.bar.order.retain(|i| *i != Island::Tray);
+                        let side = st.cfg.bar.side(Island::Pill);
+                        let at = st.cfg.bar.part(side).iter().position(|i| *i == Island::Pill).map_or(0, |i| i + 1);
+                        st.cfg.bar.place(Island::Tray, side, at);
+                        (st.track, st.timer) = (None, None);
+                        st.events.clear();
                     }
                     st.cfg.bar.order.retain(|i| !matches!(i, Island::Wallpaper | Island::Github | Island::Ai));
                     st.tasks.retain(|t| matches!(t.id.as_str(), "Microsoft.Windows.Explorer" | "MSEdge" | "Notes"));
@@ -272,6 +278,27 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 st.sound.sessions.clear();
             }
             What::Quick(Quick::Main)
+        }
+        "boxes" | "boxes-open" | "boxes-house" | "quick-own" => {
+            use smooth_core::boxes::{Does, Tile};
+            let tile = |does, name: &str, icon: &str, to: &str| Tile { does, name: name.into(), icon: icon.into(), to: to.into() };
+            st.cfg.boxes.house = "http://homeassistant.local:8123".into();
+            st.cfg.boxes.list[4] = tile(Does::Open, "Load models", "robot", r"C:\Tools\Load models.lnk");
+            st.cfg.boxes.list[5] = tile(Does::Open, "Cameras", "camera", "https://cameras.example.com");
+            st.cfg.boxes.list[8] = tile(Does::House, "Desk lamp", "idea", "light.desk");
+            let thing = |id: &str, name: &str, on| smooth_core::boxes::Thing { id: id.into(), name: name.into(), on };
+            st.house.things = vec![thing("light.desk", "Desk lamp", true), thing("scene.film", "Film night", false), thing("switch.fan", "Fan", false)];
+            st.house.on.insert("light.desk".into(), true);
+            st.tile = if name == "boxes-house" { 8 } else { 4 * (name == "boxes-open") as usize };
+            let t = st.cfg.boxes.list[st.tile].clone();
+            for (f, t) in [(Field::BoxName, &t.name), (Field::BoxTo, &t.to)] {
+                st.drafts.insert(f, TextBox::new(t));
+            }
+            if name == "quick-own" {
+                What::Quick(Quick::Main)
+            } else {
+                What::Settings(Page::Boxes)
+            }
         }
         "sound" => What::Quick(Quick::Sound),
         "mic" => What::Quick(Quick::Devices),
@@ -764,6 +791,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         devices: vec![dev("a", "Headphones", true), dev("b", "Desk speakers", false)],
         input: "m".into(),
         inputs: vec![dev("m", "Headset microphone", true), dev("n", "Webcam", false)],
+        mic_muted: true,
         sessions: vec![ses(r"C:\Windows\explorer.exe", 0.8, false), ses(r"C:\Windows\notepad.exe", 0.4, true), ses("", 0.5, false)],
     };
     let wifi = |s: &str, signal, secure, known, connected| os::net::Wifi { ssid: s.into(), signal, secure, known, connected, profile: String::new() };

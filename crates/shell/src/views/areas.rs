@@ -328,7 +328,7 @@ fn icon(l: &mut List, title: &str, auto: &str, key: &str) {
     });
 }
 /// All signs to choose from. `own`: whose picture may come from a file.
-fn icons(l: &mut List, title: &str, auto: &str, own: Option<Act>, now: &str, to: &dyn Fn(String) -> Act) {
+pub fn icons(l: &mut List, title: &str, auto: &str, own: Option<Act>, now: &str, to: &dyn Fn(String) -> Act) {
     const COLS: usize = 12;
     let n = glyphs::ALL.len() + 1 + own.is_some() as usize;
     let cell = 42.0;

@@ -29,6 +29,10 @@ pub fn file() -> Option<String> {
 pub fn script() -> Option<String> {
     ask(false, tr("Script"), w!("*.ps1;*.cmd;*.bat;*.exe;*.py"), "")
 }
+/// Anything a box can open. A shortcut stays one, because it can hold more than the program.
+pub fn program() -> Option<String> {
+    ask(false, tr("All files"), w!("*.*"), "")
+}
 /// A theme to read, or a place to write one.
 pub fn theme(save: bool) -> Option<String> {
     ask(save, tr("Theme"), w!("*.toml"), "Smooth theme.toml")
@@ -40,6 +44,7 @@ fn ask(save: bool, kind: &str, files: PCWSTR, name: &str) -> Option<String> {
         let d: IFileDialog = CoCreateInstance(if save { &FileSaveDialog } else { &FileOpenDialog }, None, CLSCTX_ALL).ok()?;
         let kind = HSTRING::from(kind);
         d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kind.as_ptr()), pszSpec: files }]).ok()?;
+        d.SetOptions(d.GetOptions().ok()? | FOS_NODEREFERENCELINKS).ok()?;
         if save {
             d.SetDefaultExtension(w!("toml")).ok()?;
             d.SetFileName(&HSTRING::from(name)).ok()?;

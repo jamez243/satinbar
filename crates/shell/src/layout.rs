@@ -33,7 +33,9 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx) -> Vec<(Island, Rect)> {
     let space = st.cfg.bar.skins.get(PILLS).map_or(0.0, |s| s.space);
     // On the full background nothing parts the icons from the network, nor from a pill before them.
     let pull = if st.cfg.bar.full && bar::after_pill(st) { GAP } else { 0.0 };
+    let join = if st.cfg.bar.full && bar::chat_by_pill(st) { GAP } else { 0.0 };
     let loose = |i: Island| match i {
+        Island::Chat => space - join,
         Island::Tray => -pull - if st.cfg.bar.full && bar::by_tray(st) { GAP } else { 0.0 },
         i if i.is_pill() => space,
         _ => 0.0,
@@ -161,6 +163,22 @@ mod tests {
             assert!((at(Island::Status).x - at(Island::Tray).right() - before).abs() < 0.01, "{v:?}");
             assert!((at(Island::Status).right() - (1920.0 - MARGIN)).abs() < 0.01, "{v:?}");
         }
+    }
+    #[test]
+    fn the_chat_stands_right_before_the_pill() {
+        let sh = shared();
+        let (mut ctx, mut st) = screen(1920.0, 1080.0);
+        let words = |st: &State, sh: &Shared, ctx: Ctx| bar::size(st, sh, ctx, Island::Chat).0;
+        st.cfg.bar.show(Island::Chat);
+        let small = words(&st, &sh, ctx);
+        for (full, before) in [(false, GAP), (true, 0.0)] {
+            st.cfg.bar.full = full;
+            let v = islands(&st, &sh, &mut ctx);
+            let at = |i| v.iter().find(|x| x.0 == i).unwrap().1;
+            assert!((at(Island::Pill).x - at(Island::Chat).right() - before).abs() < 0.01, "{v:?}");
+        }
+        st.cfg.bar.place(Island::Chat, smooth_core::layout::Side::Left, 0);
+        assert!(words(&st, &sh, ctx) > small + 10.0, "elsewhere it has words");
     }
     #[test]
     fn a_lower_bar_takes_from_the_space_first() {
