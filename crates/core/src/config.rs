@@ -381,6 +381,8 @@ pub struct Bar {
     pub reserve_space: bool,
     /// App icon size in device-independent pixels.
     pub icon_size: f32,
+    /// Added to the space between the things on the bar. Below what the gaps can give, they give some of the space within.
+    pub gap: f32,
     pub magnify: bool,
     pub middle_click_closes: bool,
     pub labels: bool,
@@ -485,6 +487,8 @@ impl Bar {
     pub const ICON_SIZE_MAX: f32 = 32.0;
     /// How low and how tall it can be.
     pub const HEIGHTS: (f32, f32) = (20.0, 72.0);
+    /// The least and the most that can be added to the gaps.
+    pub const GAPS: (f32, f32) = (-28.0, 24.0);
     fn repair(&mut self) {
         let mut seen = std::collections::HashSet::new();
         self.order.retain(|i| seen.insert(*i));
@@ -510,6 +514,7 @@ impl Bar {
                 }
             }
         }
+        self.gap = if self.gap.is_finite() { self.gap.clamp(Bar::GAPS.0, Bar::GAPS.1) } else { 0.0 };
         let (low, tall) = Bar::HEIGHTS;
         self.height = if self.height.is_finite() { self.height.round().clamp(low, tall) } else { 40.0 };
     }
@@ -710,6 +715,8 @@ pub struct Home {
     /// For [`Idle::Words`].
     pub words: String,
     pub focus_minutes: i64,
+    /// The chat button is a part of the pill, not an island beside it.
+    pub chat_inside: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -748,6 +755,8 @@ pub struct Alerts {
     pub agents: Agents,
     /// Screenshots wait in the pill for a moment, to be dragged somewhere.
     pub shots: bool,
+    /// Programs on this PC may say in the pill what they are doing.
+    pub programs: bool,
     pub muted: Vec<String>,
 }
 
@@ -840,6 +849,7 @@ impl Default for Bar {
             hide: Hide::Never,
             reserve_space: true,
             icon_size: 26.0,
+            gap: 0.0,
             magnify: true,
             middle_click_closes: false,
             labels: true,
@@ -863,7 +873,7 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, timer: true, stash: true, todo: true, notifications: true, ask: true, brief: false, idle: Idle::Useful, words: String::new(), focus_minutes: 25 }
+        Self { media: true, timer: true, stash: true, todo: true, notifications: true, ask: true, brief: false, idle: Idle::Useful, words: String::new(), focus_minutes: 25, chat_inside: false }
     }
 }
 impl Default for WeatherCfg {
@@ -888,7 +898,7 @@ impl Default for SearchCfg {
 }
 impl Default for Alerts {
     fn default() -> Self {
-        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![] }
+        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, programs: true, muted: vec![] }
     }
 }
 impl Default for Games {
@@ -1001,6 +1011,10 @@ impl Config {
         self.home.focus_minutes = self.home.focus_minutes.clamp(1, 240);
     }
 
+    /// Whether the bar has a button for the chat, on its own or in the pill.
+    pub fn chat_on_bar(&self) -> bool {
+        self.home.chat_inside && self.models.chosen().is_some() || self.bar.order.contains(&Island::Chat)
+    }
     /// Keep the bar as it is now under the name of its mode, and take that of another.
     pub fn enter(&mut self, name: &str) {
         let m = &mut self.modes;

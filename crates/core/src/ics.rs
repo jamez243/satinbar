@@ -1,6 +1,25 @@
 //! Reads calendars in iCalendar form and lists what happens between two days.
 use crate::date::{Date, DAY};
 
+/// What the pill need not say again. Kept in a file, so it holds no titles, only a number made of them.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Passed(Vec<(i64, u64)>);
+impl Passed {
+    fn key(start: i64, title: &str) -> (i64, u64) {
+        // FNV-1a: the same after an update, which the hash of the standard library does not promise.
+        (start, title.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)))
+    }
+    /// Forgets those that are long over.
+    pub fn add(&mut self, start: i64, title: &str, now: i64) {
+        self.0.retain(|p| p.0 > now - 2 * DAY);
+        self.0.push(Self::key(start, title));
+    }
+    pub fn has(&self, start: i64, title: &str) -> bool {
+        self.0.contains(&Self::key(start, title))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {
     pub title: String,
@@ -479,5 +498,14 @@ mod tests {
     fn garbage_is_harmless() {
         assert!(events("BEGIN:VEVENT\nDTSTART:2026\nDTSTART:ąąąąąąąąąąąą\nRRULE:FREQ=WEEKLY;BYDAY=X\nRRULE:FREQ=WEEKLY;BYDAY=€\nEND:VEVENT", Date::new(2026, 1, 1), Date::new(2026, 2, 1), &|x| x)
             .is_empty());
+    }
+    #[test]
+    fn what_was_passed_over_stays_away() {
+        let mut p = Passed::default();
+        p.add(1000, "Lunch", 900);
+        let mut p: Passed = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert!(p.has(1000, "Lunch") && !p.has(1000 + DAY, "Lunch") && !p.has(1000, "Dinner"));
+        p.add(9 * DAY, "Dinner", 9 * DAY);
+        assert!(!p.has(1000, "Lunch") && p.has(9 * DAY, "Dinner"));
     }
 }

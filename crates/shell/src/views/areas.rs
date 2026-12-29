@@ -53,8 +53,9 @@ pub fn arrange(l: &mut List) {
         (side, bar.part(side), key, if open { spare(&st.cfg) } else { vec![] }, open)
     });
     let tall = columns.iter().map(|(_, part, _, more, _)| HEAD + (part.len().max(1) + 1 + more.len()) as f32 * ROW + 8.0).fold(0.0, f32::max);
-    let Some(all) = l.block(tall) else { return };
-    for ((side, part, key, more, open), col) in columns.into_iter().zip(all.columns(3, 8.0)) {
+    // Only what is under them counts while measuring.
+    let all = l.block(tall);
+    for ((side, part, key, more, open), col) in columns.into_iter().zip(all.into_iter().flat_map(|r| r.columns(3, 8.0))) {
         let ui = &mut *l.ui;
         ui.out.marks.push((Mark::Part(side), col));
         ui.p.fill(col, 14.0, c.well);

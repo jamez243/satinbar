@@ -23,6 +23,7 @@ pub mod release;
 pub mod removal;
 pub mod search;
 pub mod stash;
+pub mod status;
 pub mod store;
 pub mod tasks;
 pub mod theme;

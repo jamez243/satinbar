@@ -39,7 +39,10 @@ changed here. [FORK.md](FORK.md) says how each part is used.
 **The pill and notifications**
 
 - The dot in the quiet pill shows only while there are notifications.
-- Notifications reach the pill in under a second.
+- Notifications reach the pill in under a second. One you cleared stays away.
+- An event in the pill can be sent away with its ×.
+- [Programs can show their status](FORK.md#programs-that-say-what-they-are-doing) in the pill for as long as they are busy.
+- The chat button can be a part of the pill.
 - The quiet pill can show what comes next, the date, a greeting or your own words.
 - While a game fills one screen, the volume shows on the bar of the other.
 - The volume keys work with the GoXLR-Sonar bridge, once you switch that on.

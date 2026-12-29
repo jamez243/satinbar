@@ -8,9 +8,9 @@ use smooth_core::i18n::{capital, long_date, month, tr, weekday_short};
 use smooth_core::stash::StashKind;
 use smooth_core::{rect, Rect};
 
-const W: f32 = 456.0;
+const W: f32 = 520.0;
 const PAD: f32 = 18.0;
-const LIST: f32 = 186.0;
+const LIST: f32 = 250.0;
 
 /// Whether the panel ends with a field that asks the model.
 pub fn asks(st: &State) -> bool {

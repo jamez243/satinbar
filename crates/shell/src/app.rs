@@ -23,7 +23,7 @@ use smooth_core::usage::{self, Turn};
 use smooth_core::{rect, Rect};
 use smooth_motion::{Motion, Speed, Style};
 use smooth_platform as os;
-use smooth_platform::{audio, clicks, keys, media, net, notify, power, taskbar, tray, util, wins};
+use smooth_platform::{audio, clicks, keys, media, net, notify, power, status, taskbar, tray, util, wins};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -220,8 +220,8 @@ pub struct App {
     local_waits: bool,
     listening: bool,
     used: (String, i64),
-    /// The last notification shown, and when.
-    said: (String, Instant),
+    /// The latest notifications shown, and when.
+    said: Vec<(String, Instant)>,
     /// How many times in a row the screens could not be set up.
     failed: u32,
     pub tray_click: Option<(usize, Instant)>,
@@ -274,12 +274,15 @@ impl App {
         st.user = util::user_name();
         st.todos = store::load(&file("todos.json"));
         st.own = store::load(&file("events.json"));
+        st.passed = store::load(&file("passed.json"));
         st.stash = store::load(&file("stash.json"));
         st.screen = store::load(&file("screen.json"));
         st.chats = store::load(&file("chats.json"));
         st.battery = power::battery();
         st.claude_ready = crate::install::claude_ready();
         st.autostart = crate::install::autostart();
+        status::ON.store(st.cfg.alerts.programs, std::sync::atomic::Ordering::Relaxed);
+        status::start(link.post(Msg::Status));
         let to = Services {
             audio: audio::start(link.post(Msg::Sound)),
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
@@ -338,7 +341,7 @@ impl App {
             visible: true,
             listening: false,
             used: (String::new(), util::now()),
-            said: (String::new(), Instant::now()),
+            said: vec![],
             failed: 0,
             tray_click: None,
             starting: vec![],
@@ -554,7 +557,7 @@ impl App {
         }
         // When does what the pill shows run out?
         let now = Instant::now();
-        let ends = [self.st.volume_until, self.st.toast.as_ref().map(|t| t.until), self.st.code.as_ref().map(|c| c.until), self.st.shot.map(|s| s.until)];
+        let ends = [self.st.volume_until, self.st.toast.as_ref().map(|t| t.until), self.st.code.as_ref().map(|c| c.until), self.st.shot.map(|s| s.until), self.st.board.next()];
         if let Some(t) = ends.into_iter().flatten().filter(|t| *t > now).min() {
             self.cancel(Tick::Pill);
             self.at(Tick::Pill, t);
@@ -609,6 +612,7 @@ impl App {
                         self.close(false);
                     }
                 }
+                self.st.board.tidy(now);
                 self.shot_expires();
                 self.dirty |= topic::PILL | topic::NOTES;
             }
@@ -996,6 +1000,13 @@ impl App {
                 self.dirty |= topic::PRIVACY;
             }
             Msg::Notes(e) => self.notes(e),
+            Msg::Status(e) => {
+                match e {
+                    status::Event::Said(who, said) => st.board.say(who, said, Instant::now()),
+                    status::Event::Gone(who) => st.board.close(who),
+                }
+                self.dirty |= topic::PILL;
+            }
             Msg::Tray(e) => self.tray(e),
             Msg::Windows(wins::Change::List) => self.after(Tick::Windows, 40),
             Msg::Windows(wins::Change::Foreground) => self.tray_foreground(false),
@@ -1665,7 +1676,7 @@ impl App {
         let code = st.code.as_ref().is_some_and(|c| c.until > now && (c.copied || c.until - now + secs > CODE));
         let shot = st.shot.is_some_and(|s| s.until > now);
         let volume = st.volume_until.is_some_and(|t| t > now);
-        worth_it(volume, shot || st.toast.as_ref().is_some_and(|t| t.until > now) || code, full, self.elsewhere())
+        worth_it(volume, shot || st.toast.as_ref().is_some_and(|t| t.until > now) || code || st.status().is_some(), full, self.elsewhere())
     }
     /// Where the pointer is on the desktop. Automatic checks only pretend to have one.
     pub fn pointer(&self) -> (i32, i32) {
@@ -2071,8 +2082,10 @@ impl App {
         // The same thing said twice: by a program and by the phone, or as a balloon that Windows
         // turns into a notification.
         let text = format!("{}\n{}", n.title, n.body);
-        let again = self.said.0 == text && self.said.1.elapsed() < Duration::from_secs(4);
-        self.said = (text, Instant::now());
+        self.said.retain(|s| s.1.elapsed() < Duration::from_secs(4));
+        let again = self.said.iter().any(|s| s.0 == text);
+        self.said.retain(|s| s.0 != text);
+        self.said.push((text, Instant::now()));
         if again || self.told_by_shot(&n.aumid) {
             return;
         }
@@ -2371,6 +2384,7 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        status::ON.store(now.alerts.programs, std::sync::atomic::Ordering::Relaxed);
         if was.bar.folders.len() > now.bar.folders.len() && matches!(self.panel(), Some(What::Folder(_))) {
             // Its number belongs to another one now, or to none. The name in the field must not go there.
             self.st.field = None;

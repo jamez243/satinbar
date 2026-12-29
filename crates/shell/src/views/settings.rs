@@ -334,6 +334,12 @@ fn rows(l: &mut List, p: Page) {
                 let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
                 l.ui.slider(r, (cfg.bar.height - low) / (tall - low), None, tr("Height"), Slide::Height);
             }
+            let (least, most) = Bar::GAPS;
+            let sub = if cfg.bar.gap == 0.0 { tr("The usual").to_string() } else { format!("{:+} px", cfg.bar.gap) };
+            if let Some(q) = l.row(tr("Space between items"), &sub, 230.0) {
+                let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
+                l.ui.slider(r, (cfg.bar.gap - least) / (most - least), None, tr("Space between items"), Slide::Gap);
+            }
             l.toggle(tr("Full background"), tr("One strip behind the whole bar"), cfg.bar.full, |c| c.bar.full ^= true);
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
             if cfg.bar.all_screens && st.monitors.len() > 1 {
@@ -370,6 +376,7 @@ fn rows(l: &mut List, p: Page) {
             if cfg.home.idle == Idle::Words {
                 l.field(tr("Own words"), "", Field::Idle, tr("Anything you like"));
             }
+            l.toggle(tr("Chat button in the pill"), tr("It stays in its place when the pill grows"), cfg.home.chat_inside, |c| c.home.chat_inside ^= true);
             l.section(tr("What the pill opens"));
             l.toggle(tr("Music"), "", cfg.home.media, |c| c.home.media ^= true);
             l.toggle(tr("Timer and focus"), "", cfg.home.timer, |c| c.home.timer ^= true);
@@ -444,6 +451,7 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("For how long"), "", picks!(cfg.alerts.seconds, alerts.seconds; "4 s" => 4, "6 s" => 6, "10 s" => 10, "20 s" => 20));
             l.toggle(tr("Offer login codes"), tr("A code from a message is one click from the clipboard"), cfg.alerts.codes, |c| c.alerts.codes ^= true);
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
+            l.toggle(tr("Status of programs"), tr("A program on this PC can say here what it is doing, for as long as it does it"), cfg.alerts.programs, |c| c.alerts.programs ^= true);
             l.section("T3 Code");
             l.pick(
                 tr("Agents"),

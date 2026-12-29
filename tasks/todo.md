@@ -208,3 +208,15 @@ Rules for all of it: a model hears nothing until you click or press Enter; the p
 
 - [x] 0.5.1006 moved only a chat that was pinned. Now the button takes its place beside the pill once a model is set up, one time for each saved bar. Taken off, it stays off.
 - [ ] See it on the real computer after the update
+
+# Round 14: the pill, the gaps and a door for programs
+
+- [x] A notification that was cleared stays cleared, even if Windows lists it again
+- [x] *Make one* at the end of *Settings → Bar* is whole
+- [x] The panel of the pill is wider (520) and taller
+- [x] *Space between items* in *Settings → Bar*
+- [x] *Chat button in the pill* in *Settings → Dynamic pill*
+- [x] No empty window preview for the chat and the settings
+- [x] A named pipe for the status of programs, first used by VoiceTyper
+- [x] × sends the next event away from the pill
+- [ ] All of that on the real computer

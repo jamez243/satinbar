@@ -25,6 +25,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Calendar.** Click the date and time.
 - **Google Calendar** needs no sign-in: in the [settings of Google Calendar](https://calendar.google.com/calendar/u/0/r/settings), click your calendar, copy the *Secret address in iCal format*, and paste it in *Settings → Weather and accounts → Add a calendar*. Whoever has that address can read the calendar, so keep it to yourself.
 - **Height** and **Full background** are in *Settings → Bar*. A lower bar first loses the space around the icons, and only then do the icons shrink.
+- **Space between items** is in *Settings → Bar* too. Less of it takes the gaps first, then the space within each part.
 - **Start** lists your apps with the folders Windows has, or as tiles. *Only useful apps* puts away Windows tools, helpers, and what you have not used for a month; one click on *Tools and rarely used* shows them. A right click on an app puts it away or brings it back. A model can sort too: it gets the names of your apps, and only when you press *Sort*. All of it is in *Settings → Start and search*.
 - **Size on each screen** is in *Settings → General*, when you have more than one.
 - **Alignment of a pill.** *Default* follows the Pills category; left, center or right is for that pill alone.
@@ -68,14 +69,34 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Ask from the pill.** Click the dynamic pill and type: the field at the bottom is ready. *Settings → Dynamic pill* can put it away.
 - **Conversations.** Each question opens the chat, with earlier ones on the left. Once a model is set up, a button for it stands just left of the dynamic pill. Take it off in *Settings → Bar* and it stays off. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
 - **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, just left of the dynamic pill. Drag it elsewhere and it gets words. A chat that was pinned among the apps moves there by itself.
+- **The chat button in the pill.** *Settings → Dynamic pill → Chat button in the pill* puts it inside, at the end that does not move when the pill grows.
 - **The dot in the quiet pill** shows only while there are notifications.
 - **The quiet pill** says what comes next: an event today, what is to do, or whom to ask. *Settings → Dynamic pill* can make it the date, a greeting or your own words.
+- **Not this one.** The × beside an event sends it away from the pill for good. The calendar keeps it. Smooth remembers a number made of its time and title, not the title.
 - **Ask from Start.** Type a question and press Enter.
 - **What you copied.** Right-click it: sum up, rewrite, translate. A picture or screenshot has *Ask about it*.
 - **What you missed.** *Notifications* has *Sum them up*. Login codes are left out.
 - **My day.** Type it in Start: weather, calendar and to-dos. This part needs no model. *Settings → Dynamic pill* can offer it each morning.
 - **Plain words.** Type "mute, dark mode, 25-minute timer" in Start. Smooth knows these words without a model. A model may only suggest the same few things, and you confirm.
 - Over plain `http://` it talks only to this PC and your own network.
+
+## Programs that say what they are doing
+
+A program on this PC can put its status in the pill, and it stays until the program ends it. *Settings → Notifications → Status of programs* switches this off.
+
+It opens the named pipe `\\.\pipe\smooth-status-v1` and writes lines of UTF-8 JSON, each ending with a line feed and 1 KB at most:
+
+```json
+{"v":1,"type":"status","app":"My program","state":"working","text":"Copying…"}
+{"v":1,"type":"end","text":"Done","linger_ms":2000}
+```
+
+- `state` is `listening`, `working` or `error`. A new line takes the place of the one before.
+- `end` without `text` clears at once. `linger_ms` is 10000 at most.
+- Smooth answers each line with `{"ok":true}` or `{"ok":false,"error":"…"}`. On `false`, or when there is no pipe, show a Windows notification instead.
+- When the connection closes without `end`, the status goes at once.
+- Only the user who runs Smooth can open the pipe, and only from this PC.
+- The volume, a screenshot, a notification or a login code covers the status for a moment. Then it comes back.
 
 ## Updates
 

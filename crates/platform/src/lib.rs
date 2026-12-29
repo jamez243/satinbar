@@ -21,6 +21,7 @@ pub mod run;
 pub mod sonar;
 pub mod sqlite;
 pub mod stats;
+pub mod status;
 pub mod taskbar;
 pub mod tray;
 pub mod util;
