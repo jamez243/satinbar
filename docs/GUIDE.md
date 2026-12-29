@@ -7,6 +7,7 @@ Everything Satinbar does, in more detail than the [README](../README.md). What t
 - [What it reads on your computer](#what-it-reads-on-your-computer)
 - [Several accounts of Claude Code](#several-accounts-of-claude-code)
 - [Limits from anywhere](#limits-from-anywhere)
+- [What it costs](#what-it-costs)
 - [Known limits](#known-limits)
 
 ## What it does
@@ -202,6 +203,23 @@ service stand together. What [DeepSeek](https://api-docs.deepseek.com/api/get-us
 it is: a script that asks them every now and then and saves the answer is enough. The key stays with that script; Satinbar has no place for one,
 and it does not belong into an address either. What `agy usage --json` of Antigravity prints is understood in the same way. Satinbar does not start
 that one, because Google does not want other programs to.
+
+## What it costs
+
+These numbers come from the original, Smooth, and were not measured again for Satinbar. Its program file is 4.9 MB by now.
+
+Release build, Ryzen 7 9800X3D, Radeon RX 7900 XTX, Windows 11 build 26300, December 2026:
+
+| | |
+|---|---|
+| From starting it to seeing the bar | 120–150 ms |
+| Private memory, one 1080p screen | 20 MB; 44 MB after Start has shown its apps |
+| Private memory, three screens | 26 MB |
+| Processor while nothing is touched | 0.2–0.4 % of one core (of sixteen), with the memory, processor and disk islands on |
+| The guard process | under 1 MB |
+
+The interface sleeps between events, and the compositor moves things at the refresh rate of each screen without it. Processor
+time at rest comes from reading the load for the islands every two seconds, and from the sound wave while music plays.
 
 ## Known limits
 

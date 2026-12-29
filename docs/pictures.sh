@@ -16,10 +16,10 @@ draw() {
 draw bar bar calm scale=2
 draw bar-light bar calm light scale=2
 draw bar-music bar scale=2
-# Panels over the whole bar.
+# Panels over the whole desktop.
 for open in start-beside home quick-own mixer calendar search ask clips weather local widget-ai; do
-  draw "scene-$open" bar "open=$open" scale=1.5 &
-  draw "scene-$open-calm" bar calm "open=$open" scale=1.5 &
+  draw "scene-$open" bar desktop "open=$open" scale=1.5 &
+  draw "scene-$open-calm" bar calm desktop "open=$open" scale=1.5 &
   wait
 done
 # Single panels.

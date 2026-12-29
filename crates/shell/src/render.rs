@@ -61,7 +61,8 @@ pub fn run(args: &[String]) -> Result<()> {
         if has("calm") {
             (st.track, st.agents) = (None, None);
             // Far enough away that the pill says nothing about it yet.
-            (st.events[0].start, st.events[0].end) = (st.day.at(17 * 60), st.day.at(17 * 60 + 45));
+            (st.events[0].start, st.events[0].end) = (st.day.at(17 * 60 + 45), st.day.at(18 * 60 + 30));
+            st.own[0].start = st.day.at(18 * 60 + 30);
         }
         for change in args.iter().filter_map(|a| a.strip_prefix("set=")) {
             match st.cfg.with(change) {
@@ -117,7 +118,7 @@ pub fn run(args: &[String]) -> Result<()> {
         // The first pass finds out which pictures are needed.
         for _ in 0..2 {
             gfx.shared.cut();
-            let (w, h, px) = paint(&gfx, &st, &list, open.as_ref(), screen, scale, scroll)?;
+            let (w, h, px) = paint(&gfx, &st, &list, open.as_ref(), screen, scale, scroll, has("desktop"))?;
             let wanted: Vec<String> = st.wanted.borrow_mut().drain().collect();
             for k in wanted {
                 let i = crate::icons::load(&k, None).map(|p| Bitmap::new(p.w, p.h, p.bgra));
@@ -1148,7 +1149,7 @@ fn source(st: &State, sh: &Shared, mut ctx: Ctx, w: &What) -> Rect {
     let n = if *w == What::Start { 0.0 } else { 2.0 };
     edge.place(screen, Seat { at: s.at + 5.0 + n * views::bar::SLOT, len: views::bar::SLOT, ..s })
 }
-fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: (f32, f32), scale: f32, scroll: f32) -> Result<(u32, u32, Vec<u8>)> {
+fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: (f32, f32), scale: f32, scroll: f32, desktop: bool) -> Result<(u32, u32, Vec<u8>)> {
     let sh = &gfx.shared;
     let mut ctx = Ctx { apps: 10, monitor: 1, w: screen.0, h: screen.1 };
     let edge = st.cfg.bar.edge;
@@ -1159,7 +1160,11 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
             all = layout::islands(st, sh, &mut ctx);
             beside = panel.map(|p| (overlay::place_of(st, sh, ctx, &p, &[]), p.what));
             let far = all.iter().map(|a| a.1).chain(beside.iter().map(|b| b.0)).map(|r| edge.seat(screen, r).far()).fold(90.0, f32::max);
-            edge.turn((edge.turn(screen).0, far + 40.0))
+            if desktop {
+                screen
+            } else {
+                edge.turn((edge.turn(screen).0, far + 40.0))
+            }
         }
         Some(x) => {
             let s = views::size(st, sh, ctx, x);

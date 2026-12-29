@@ -2,6 +2,67 @@
 
 The settings are in *Settings → Bar* (what is on the bar, and where) and *Settings → Areas of the bar* (how each part looks and acts).
 
+## In short
+
+Satinbar is based on [Smooth](https://github.com/fursonek/smooth) by fursonek, version 0.7.1. Everything on this page was added or changed here since December 2026.
+
+**The bar**
+
+- *Settings → Bar* has three columns, left, middle and right. Drag things between them, add them and take them off.
+- Each part has its own background, colour, spacing and action under the pointer. Many can have another icon.
+- One strip of glass can lie behind the whole bar, and the bar can be lower or higher.
+- Each screen has its own size, and can show only the apps that are open on it.
+- Folders of apps, on an island of their own or among the pinned apps. A folder can find its apps by itself.
+- Blank space to put between things, and the weather in a corner of its own.
+- A pill shows only the parts you choose. The disk pill can show free space, used space or activity.
+- Icons of background programs can be pinned to the bar and put in order. Each is either on the bar or behind the arrow, never both.
+- Panels open above the bar, so the bar stays in sight.
+
+**Quick settings**
+
+- Nine boxes that you choose in *Settings → Quick settings*. A box can open any program, shortcut, file or address, switch something in Home
+  Assistant, mute the microphone, change to a bar for games, show the model on this PC, or do what the usual ones do. Each can have its own name and icon.
+- The *Sound* box chooses speakers and microphones.
+- The speaker in the volume slider mutes. The sun in the brightness slider switches between automatic and by hand.
+- Brightness for every screen at once or one by one, also by the time of day. Screens that take no orders over their cable are dimmed as well.
+- The arrow by the volume opens a mixer with every app.
+
+**The pill and notifications**
+
+- Choose what a click on the pill opens on: notifications, the stash, the to-do list, or what was there before.
+- Focus lasts 30 minutes.
+- The dot in the quiet pill shows only while there are notifications.
+- Notifications reach the pill in under a second. One you cleared stays away.
+- An event in the pill can be sent away with its ×.
+- [Programs can show their status](#programs-that-say-what-they-are-doing) in the pill for as long as they are busy.
+- The chat button can be a part of the pill.
+- The quiet pill can show what comes next, the date, a greeting or your own words.
+- While a game fills one screen, the volume shows on the bar of the other.
+- The volume keys work with the GoXLR-Sonar bridge, once you switch that on.
+
+**Start, calendar and settings**
+
+- Start lists apps in the folders Windows has, and puts away tools and what you rarely use.
+- Pinned apps and recent files can stand beside the list of all apps. Their width, icon size, rows and columns are up to you.
+- Apps you put away or brought back by hand are listed in the settings, each with a way back.
+- A right click on Start offers the Task Manager, Installed apps, *Restart Explorer* and more. [Argus](https://github.com/Ray-lea/Argus) can take the place of the Task Manager, and [Arke](https://github.com/Koimsurai/Arke) that of the file explorer.
+- The calendar has a panel of its own, and takes in Google Calendar by its secret address.
+- Settings open in a window. Every row of colours has a colour wheel.
+
+**AI, only if you add a model**
+
+- Models from OpenAI, Claude, Codex, OpenRouter, Gemini, Azure, Groq, Together AI, or on your own PC with Ollama, LM Studio or Unsloth. Windows keeps the keys.
+- A chat with earlier conversations, in a panel or a window, with a button beside the pill.
+- Ask from the pill or from Start, about a picture, about what you copied, or for a summary of your notifications.
+- A pill for the model on this PC: what is loaded, how full the graphics card is, how fast it answers, and a button to stop it.
+- Limits of Claude, Grok and Antigravity on the bar, next to those of Codex and T3 Code.
+
+**Your own**
+
+- Modes: a bar for each thing you do, by hand or when a game starts.
+- Themes: save the look as a file, open one, or have a model make one.
+- Pills that show what an address or a script says, also from Home Assistant. A model can make one for you.
+
 ## The parts of the bar
 
 | Name | What it holds |
