@@ -10,7 +10,7 @@ use smooth_core::chats::Chat;
 use smooth_core::commands::{self, Command, Names};
 use smooth_core::config::{Config, Endpoint, Theme};
 use smooth_core::edit::TextBox;
-use smooth_core::i18n::{long_date, polish, tr};
+use smooth_core::i18n::{language, long_date, tr};
 use smooth_core::llm::{self, Turn};
 use smooth_core::stash::StashKind;
 use smooth_core::{codes, date};
@@ -73,13 +73,13 @@ pub fn today(st: &State) -> String {
     let (d, h24) = (st.today(), st.look.h24);
     let mut v = vec![long_date(d)];
     if let Some(w) = &st.weather {
-        let day = w.days.iter().find(|x| x.0 == d);
-        let span = day.map_or(String::new(), |x| format!(", {} – {}", view::degrees(st, x.1), view::degrees(st, x.2)));
-        v.push(format!("{} {}{span}", view::sky(day.map_or(w.sky, |x| x.3)), view::degrees(st, w.temp)));
+        let day = w.days.iter().find(|x| x.date == d);
+        let span = day.map_or(String::new(), |x| format!(", {} – {}", view::degrees(st, x.low), view::degrees(st, x.high)));
+        v.push(format!("{} {}{span}", view::sky(day.map_or(w.sky, |x| x.sky)), view::degrees(st, w.temp)));
         // Until midnight, and only if it is likely.
-        let left = w.hours.iter().take_while(|h| h.0 >= date::minutes(st.now).div_euclid(60) as u8);
-        if let Some(h) = left.into_iter().find(|h| h.3 >= 50.0) {
-            v.push(tr("Rain is likely around {}").replace("{}", &date::clock(h.0 as i64 * 60, h24)));
+        let left = w.hours.iter().filter(|h| h.date == d && h.hour as i64 >= date::minutes(st.now).div_euclid(60));
+        if let Some(h) = left.into_iter().find(|h| h.rain >= 50.0) {
+            v.push(tr("Rain is likely around {}").replace("{}", &date::clock(h.hour as i64 * 60, h24)));
         }
     }
     v.push(String::new());
@@ -87,7 +87,7 @@ pub fn today(st: &State) -> String {
     if plans.is_empty() {
         v.push(tr("Nothing is planned today").into());
     }
-    for (from, to, title, place, _) in plans {
+    for (from, to, title, place, ..) in plans {
         let when = if to - from >= 86400 { tr("All day").into() } else { date::clock(date::minutes(from), h24) };
         let place = if place.is_empty() { place } else { format!(" ({place})") };
         v.push(format!("• {when}  {title}{place}"));
@@ -116,7 +116,7 @@ fn missed(notes: &[notify::Note], now: i64) -> String {
 impl App {
     pub fn ask(&mut self, a: About, at: At) {
         let st = &self.st;
-        let language = if polish() { "Polish" } else { "English" };
+        let language = language();
         let mine = |s: &str| vec![Turn { mine: true, text: s.into() }];
         let mut talk = Talk { hands: matches!(a, About::Question(_)), ..Default::default() };
         let mut now = true;
@@ -180,7 +180,7 @@ impl App {
         }
         let n = self.st.agenda(self.st.today()).len() as u64;
         let sky = self.st.weather.as_ref().map(|w| format!("{} {}", view::degrees(&self.st, w.temp), view::sky(w.sky)));
-        let plans = smooth_core::i18n::plural(n, "thing planned", "things planned", ["plan", "plany", "planów"]);
+        let plans = smooth_core::i18n::plural(n, "thing planned", "things planned");
         self.say(tr("Good morning"), &sky.into_iter().chain([plans]).collect::<Vec<_>>().join(" · "));
         if let Some(t) = &mut self.st.toast {
             t.to = To::Brief;
@@ -375,7 +375,7 @@ impl App {
             }
             Command::Dark(on) => {
                 let on = *on;
-                util::thread("dark", move || util::set_dark(on));
+                util::thread("dark", move || util::set_all_dark(on));
                 if self.st.cfg.look.theme != Theme::Auto {
                     self.set(|c| c.look.theme = if on { Theme::Dark } else { Theme::Light });
                 }
@@ -412,7 +412,7 @@ impl App {
 mod tests {
     use super::*;
     fn note(title: &str, body: &str) -> notify::Note {
-        notify::Note { id: 1, app: "Mail".into(), aumid: String::new(), title: title.into(), body: body.into(), at: 0, face: None, link: None }
+        notify::Note { id: 1, app: "Mail".into(), aumid: String::new(), title: title.into(), body: body.into(), at: 0, face: None, click: None, source: None, tray: None, asks: false }
     }
     #[test]
     fn login_codes_are_not_given_away() {

@@ -102,7 +102,8 @@ pub fn draw(ui: &mut Ui) {
             ui.center(label, r, 13.0, 600, ink);
             ui.p.unclip();
         }
-        ui.spot(r, label, 14.0, Act::None).glow = None;
+        let s = ui.spot(r, label, 14.0, Act::None);
+        (s.role, s.value, s.glow) = (Role::Progress, v, None);
         return;
     }
     let mut last = |label: &str, kind, act| {
@@ -112,7 +113,7 @@ pub fn draw(ui: &mut Ui) {
     };
     if newer {
         last(if matches!(u.stage, Stage::Failed(_)) { tr("Try again") } else { tr("Update now") }, Kind::Primary, Act::Update);
-        last(tr("Later"), Kind::Quiet, Act::Close);
+        last(tr("Not now"), Kind::Quiet, Act::Close);
     } else {
         last(tr("Close"), Kind::Normal, Act::Close);
     }

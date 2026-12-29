@@ -15,7 +15,7 @@ impl App {
     /// Show the settings of a box.
     pub fn box_edit(&mut self, n: usize, monitor: isize) {
         self.box_begin(n);
-        self.open(What::Settings(Page::Boxes), Some(monitor), None);
+        self.open(What::Settings(Page::Quick), Some(monitor), None);
     }
     /// The fields are about this box from now on.
     pub fn box_begin(&mut self, n: usize) {
@@ -67,7 +67,7 @@ impl App {
             // Windows would open a script in an editor.
             let well = if script { util::run("powershell.exe", &format!("-ExecutionPolicy RemoteSigned -File \"{to}\""), false) } else { util::open(&to) };
             if !well {
-                link.send(jobs::Msg::NotOpened(to));
+                link.send(jobs::Msg::Unopened(to));
             }
         });
     }

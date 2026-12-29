@@ -13,30 +13,6 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Blocks, so call it on its own thread.
-pub fn file() -> Option<String> {
-    unsafe {
-        CoUninitialize();
-        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL).ok()?;
-        let name = HSTRING::from(tr("Picture"));
-        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp") }]).ok()?;
-        d.Show(None).ok()?;
-        d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(smooth_platform::util::take)
-    }
-}
-
-/// A script of the user's own.
-pub fn script() -> Option<String> {
-    ask(false, tr("Script"), w!("*.ps1;*.cmd;*.bat;*.exe;*.py"), "")
-}
-/// Anything a box can open. A shortcut stays one, because it can hold more than the program.
-pub fn program() -> Option<String> {
-    ask(false, tr("All files"), w!("*.*"), "")
-}
-/// A theme to read, or a place to write one.
-pub fn theme(save: bool) -> Option<String> {
-    ask(save, tr("Theme"), w!("*.toml"), "Smooth theme.toml")
-}
 fn ask(save: bool, kind: &str, files: PCWSTR, name: &str) -> Option<String> {
     unsafe {
         CoUninitialize();
@@ -52,6 +28,29 @@ fn ask(save: bool, kind: &str, files: PCWSTR, name: &str) -> Option<String> {
         d.Show(None).ok()?;
         d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(smooth_platform::util::take)
     }
+}
+pub fn picture() -> Option<String> {
+    ask(false, tr("Picture"), w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp"), "")
+}
+/// A program that takes the place of one of Windows.
+pub fn tool() -> Option<String> {
+    ask(false, tr("Programs"), w!("*.exe"), "")
+}
+/// A file with settings, to write into or to read from.
+pub fn settings(save: bool) -> Option<String> {
+    ask(save, tr("Settings"), w!("*.toml"), "Smooth.toml")
+}
+/// A script of the user's own.
+pub fn script() -> Option<String> {
+    ask(false, tr("Script"), w!("*.ps1;*.cmd;*.bat;*.exe;*.py"), "")
+}
+/// Anything a box can open. A shortcut stays one, because it can hold more than the program.
+pub fn program() -> Option<String> {
+    ask(false, tr("All files"), w!("*.*"), "")
+}
+/// A theme to read, or a place to write one.
+pub fn theme(save: bool) -> Option<String> {
+    ask(save, tr("Theme"), w!("*.toml"), "Smooth theme.toml")
 }
 
 /// Where the pointer is while a colour is being picked: x above, y below.

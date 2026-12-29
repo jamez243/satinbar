@@ -20,6 +20,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Folders.** Press + in a folder to look for apps. *What is this folder for?* finds the apps that fit, and does so again when you install more. What you take out stays out. *Something else…* asks a model.
   A folder can also stand among the pinned apps: right-click it, choose *Put next to the Start button*, then drag it where you like.
 - **Task Manager.** *Settings → General* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Smooth then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Smooth.
+- **File explorer.** Under Argus, *Settings → General* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Smooth open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Smooth.
 - **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. A pinned icon leaves the list behind the arrow; Shift and a right click on it brings it back there. Each goes by the name of its program.
 - **Weather in a corner.** *Settings → Areas of the bar → Weather → Show on the bar* takes it away from the clock and puts it at the far left. Drag it anywhere else you like.
 - **Calendar.** Click the date and time.
@@ -27,6 +28,8 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Height** and **Full background** are in *Settings → Bar*. A lower bar first loses the space around the icons, and only then do the icons shrink.
 - **Space between items** is in *Settings → Bar* too. Less of it takes the gaps first, then the space within each part.
 - **Start** lists your apps with the folders Windows has, or as tiles. *Only useful apps* puts away Windows tools, helpers, and what you have not used for a month; one click on *Tools and rarely used* shows them. A right click on an app puts it away or brings it back. A model can sort too: it gets the names of your apps, and only when you press *Sort*. All of it is in *Settings → Start and search*.
+- **Pinned and recent beside all apps.** *Settings → Start and search → Layout of Start* puts them on a panel of their own at the side, or back above the list. There you set the width of the panel and, for each of the two, icon size, rows and columns. Small tiles show no names; point at one to see it.
+- **Your own choices.** The same page lists every app you put away or brought back by hand. Open the row to undo a single one.
 - **Size on each screen** is in *Settings → General*, when you have more than one.
 - **Alignment of a pill.** *Default* follows the Pills category; left, center or right is for that pill alone.
 - **Spacing** sets how close the icons or pills of a category stand.
@@ -70,6 +73,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Conversations.** Each question opens the chat, with earlier ones on the left. Once a model is set up, a button for it stands just left of the dynamic pill. Take it off in *Settings → Bar* and it stays off. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
 - **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, just left of the dynamic pill. Drag it elsewhere and it gets words. A chat that was pinned among the apps moves there by itself.
 - **The chat button in the pill.** *Settings → Dynamic pill → Chat button in the pill* puts it inside, at the end that does not move when the pill grows.
+- **What the pill opens on.** *Settings → Dynamic pill → It opens on*: notifications, stash, to-do list, or what was there before.
 - **The dot in the quiet pill** shows only while there are notifications.
 - **The quiet pill** says what comes next: an event today, what is to do, or whom to ask. *Settings → Dynamic pill* can make it the date, a greeting or your own words.
 - **Not this one.** The × beside an event sends it away from the pill for good. The calendar keeps it. Smooth remembers a number made of its time and title, not the title.
@@ -77,7 +81,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **What you copied.** Right-click it: sum up, rewrite, translate. A picture or screenshot has *Ask about it*.
 - **What you missed.** *Notifications* has *Sum them up*. Login codes are left out.
 - **My day.** Type it in Start: weather, calendar and to-dos. This part needs no model. *Settings → Dynamic pill* can offer it each morning.
-- **Plain words.** Type "mute, dark mode, 25-minute timer" in Start. Smooth knows these words without a model. A model may only suggest the same few things, and you confirm.
+- **Plain words.** Type "mute, dark mode, 30-minute timer" in Start. Smooth knows these words without a model. A model may only suggest the same few things, and you confirm.
 - Over plain `http://` it talks only to this PC and your own network.
 
 ## Programs that say what they are doing
@@ -98,6 +102,8 @@ It opens the named pipe `\\.\pipe\smooth-status-v1` and writes lines of UTF-8 JS
 - Only the user who runs Smooth can open the pipe, and only from this PC.
 - The volume, a screenshot, a notification or a login code covers the status for a moment. Then it comes back.
 
+*Settings → Advanced* has a row for Voice Type, a dictation program that uses this. It says whether it is on this PC and connected.
+
 ## Updates
 
 Copies built here look for new versions in this fork, not in the original.
@@ -113,7 +119,13 @@ Copies built here look for new versions in this fork, not in the original.
 
 Version 0.5.0 of the original becomes 0.5.1001, 0.5.1002 and so on here, and 0.5.1 becomes 0.5.2001.
 
-Two things of version 0.5.0 stay out, because this fork had its own first: its pinned tray icons with their page in quick settings, and its *Floating panels* switch. Panels always float here.
+These things of the original stay out, because this fork has its own or does without:
+
+- the upright bar at the left or right edge. A setting for it counts as *Bottom*;
+- its *Floating panels* switch. Panels always float here;
+- its page of tiles for quick settings. What they do can be chosen for the boxes instead.
+
+Tray icons pinned before 0.7 go by the name of their program. Each becomes a pin of its icon when that shows up.
 
 Changes to the original's own workflows are left out. `.github/upstream` holds the last commit taken in.
 

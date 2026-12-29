@@ -27,13 +27,22 @@ pub enum Does {
     Cast,
     Access,
     Power,
+    Airplane,
+    Hotspot,
+    Vpn,
+    /// Battery saver.
+    Saver,
+    /// What a second screen shows.
+    Project,
+    /// Dark for every program, not only here.
+    Dark,
     /// Leaves its place empty; also for what a newer version wrote.
     #[default]
     #[serde(other)]
     Nothing,
 }
 impl Does {
-    pub const ALL: [Does; 15] = [
+    pub const ALL: [Does; 21] = [
         Does::Open,
         Does::House,
         Does::Local,
@@ -48,6 +57,12 @@ impl Does {
         Does::Cast,
         Does::Access,
         Does::Power,
+        Does::Airplane,
+        Does::Hotspot,
+        Does::Vpn,
+        Does::Saver,
+        Does::Project,
+        Does::Dark,
         Does::Nothing,
     ];
 }

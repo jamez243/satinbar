@@ -49,7 +49,7 @@ pub fn arrange(l: &mut List) {
     l.note(tr("Drag anything up, down or into another column. The top of a column is its left end on the bar. Click a name for its settings."));
     let columns = Side::ALL.map(|side| {
         let key = format!("add:{side:?}");
-        let open = st.unfolded.contains(&key);
+        let open = st.folds.contains(&key);
         (side, bar.part(side), key, if open { spare(&st.cfg) } else { vec![] }, open)
     });
     let tall = columns.iter().map(|(_, part, _, more, _)| HEAD + (part.len().max(1) + 1 + more.len()) as f32 * ROW + 8.0).fold(0.0, f32::max);
@@ -105,7 +105,7 @@ pub fn arrange(l: &mut List) {
             ui.text(name, r, 12.5, 400, c.dim);
         }
     }
-    l.a.cut_top(8.0);
+    l.space(8.0);
     l.button(tr("A pill of your own"), tr("Anything from an address or a script"), tr("Make one"), Act::Open(What::Settings(Page::Own)));
 }
 
@@ -122,9 +122,9 @@ pub fn areas(l: &mut List) {
 }
 
 /// The head of a part that opens. Whether it is open.
-fn fold(l: &mut List, key: &str, title: &str, sub: &str) -> bool {
-    let open = l.ui.st.unfolded.contains(key);
-    if l.dry {
+pub fn fold(l: &mut List, key: &str, title: &str, sub: &str) -> bool {
+    let open = l.ui.st.folds.contains(key);
+    if l.dry && !l.finding() {
         l.ui.out.heads.push((key.into(), l.a.y, open));
     }
     if let Some(r) = l.card(title, sub, 20.0) {
@@ -135,17 +135,17 @@ fn fold(l: &mut List, key: &str, title: &str, sub: &str) -> bool {
     open
 }
 /// What belongs to an open part stands further in than its head, beside a line that ends with it.
-fn within(l: &mut List, inside: impl FnOnce(&mut List)) {
+pub fn within(l: &mut List, inside: impl FnOnce(&mut List)) {
     const STEP: f32 = 20.0;
     let (x, w, top) = (l.a.x, l.a.w, l.a.y);
     l.a.cut_left(STEP);
     inside(l);
-    if !l.dry {
+    if !l.dry && !l.finding() {
         let col = l.ui.c.accent.alpha(0.45);
         l.ui.p.fill(rect(x + 9.0, top + 5.0, 2.0, l.a.y - top - 10.0), 1.0, col);
     }
     (l.a.x, l.a.w) = (x, w);
-    l.a.cut_top(10.0);
+    l.space(10.0);
 }
 fn area(l: &mut List, i: Island, sub: &str) {
     if fold(l, &i.id(), island_name(l.ui.st, i), sub) {
@@ -379,7 +379,7 @@ fn folders(l: &mut List) {
     let st = l.ui.st;
     l.section(tr("Your folders"));
     for (n, f) in st.cfg.bar.folders.iter().enumerate() {
-        let count = plural(f.apps.len() as u64, "app", "apps", ["aplikacja", "aplikacje", "aplikacji"]);
+        let count = plural(f.apps.len() as u64, "app", "apps");
         let sub = if f.kind == Purpose::Own { count } else { format!("{count} · {}", tr("fills itself")) };
         if fold(l, &format!("folder:{n}"), &f.name, &sub) {
             within(l, |l| inside_folder(l, n, f));

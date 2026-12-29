@@ -49,6 +49,12 @@ pub fn does_name(d: Does) -> &'static str {
         Does::Cast => tr("Cast"),
         Does::Access => tr("Accessibility"),
         Does::Power => tr("Power"),
+        Does::Airplane => tr("Airplane mode"),
+        Does::Hotspot => tr("Hotspot"),
+        Does::Vpn => "VPN",
+        Does::Saver => tr("Battery saver"),
+        Does::Project => tr("Project"),
+        Does::Dark => tr("Dark mode"),
         Does::Nothing => tr("Empty"),
     }
 }
@@ -109,7 +115,7 @@ fn usual(st: &State, n: usize) -> Option<Face> {
         }
         Does::Screenshot => (g::PICTURE, tr("Screenshot").into(), String::new(), None, url("ms-screenclip:")),
         Does::Picker => (g::PICKER, tr("Colour picker").into(), String::new(), None, Act::ColorPicker),
-        Does::Night => (g::NIGHT, tr("Night light").into(), String::new(), None, url("ms-settings:nightlight")),
+        Does::Night => (g::NIGHT, tr("Night light").into(), st.night.map_or(String::new(), word), st.night, st.night.map_or(url("ms-settings:nightlight"), |on| Act::Night(!on))),
         Does::Cast => (g::CAST, tr("Cast").into(), String::new(), None, url("ms-settings-connectabledevices:devicediscovery")),
         Does::Access => (g::ACCESS, tr("Accessibility").into(), String::new(), None, url("ms-settings:easeofaccess")),
         Does::Power => {
@@ -117,6 +123,29 @@ fn usual(st: &State, n: usize) -> Option<Face> {
             let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
             (if saver { g::LEAF } else { g::SPEED }, tr("Power").into(), plan.into(), Some(saver), Act::Open(What::Quick(Quick::Power)))
         }
+        Does::Airplane => {
+            let on = st.net.airplane;
+            (g::AIRPLANE, tr("Airplane mode").into(), on.map_or(String::new(), word), on, on.map_or(url("ms-settings:network-airplanemode"), |on| Act::Airplane(!on)))
+        }
+        Does::Hotspot => {
+            let on = st.net.hotspot;
+            (g::HOTSPOT, tr("Hotspot").into(), on.map_or(String::new(), word), on, on.map_or(url(smooth_platform::hotspot::PAGE), |on| Act::Hotspot(!on)))
+        }
+        Does::Vpn => {
+            let on = st.net.vpns.iter().find(|v| v.connected);
+            let sub = match &st.net.dialing {
+                Some((_, connect)) => super::quick::under_way(*connect),
+                None => on.map_or(tr("Not connected"), |v| &v.name),
+            };
+            (g::VPN, "VPN".into(), sub.into(), Some(on.is_some()), super::quick::dial(st))
+        }
+        // Windows lets nobody else switch it.
+        Does::Saver => {
+            let on = st.battery.map(|b| b.saver);
+            (g::LEAF, tr("Battery saver").into(), on.map_or(String::new(), word), on, url("ms-settings:batterysaver"))
+        }
+        Does::Project => (g::SCREEN, tr("Project").into(), String::new(), None, Act::Url(smooth_platform::util::system("DisplaySwitch.exe"))),
+        Does::Dark => (g::CONTRAST, tr("Dark mode").into(), word(st.all_dark), Some(st.all_dark), Act::AllDark(!st.all_dark)),
     };
     Some(Face { glyph, icon: String::new(), title, sub, on, act })
 }
@@ -269,7 +298,7 @@ fn house(l: &mut List, t: &Tile) {
 mod tests {
     use super::*;
     fn state() -> State {
-        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
+        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None };
         State::new(Default::default(), look)
     }
     #[test]

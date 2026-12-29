@@ -75,12 +75,18 @@ pub struct Status {
 }
 /// What all programs say, each on a connection of its own. The latest is last.
 #[derive(Clone, Debug, Default)]
-pub struct Board(Vec<Status>);
+pub struct Board(Vec<Status>, std::collections::BTreeSet<String>);
 impl Board {
     pub fn say(&mut self, client: u64, said: Said, now: Instant) {
         let was = self.0.iter().position(|s| s.client == client).map(|i| self.0.remove(i));
         match (said, was) {
-            (Said::Status { app, doing, text }, _) => self.0.push(Status { client, app, doing, text, until: None }),
+            (Said::Status { app, doing, text }, _) => {
+                // Any program can choose any name, so not all of them are kept.
+                if self.1.len() < 32 {
+                    self.1.insert(app.clone());
+                }
+                self.0.push(Status { client, app, doing, text, until: None })
+            }
             (Said::End(Some((text, stays))), Some(s)) => {
                 let doing = if s.doing == Doing::Error { Doing::Error } else { Doing::Done };
                 self.0.push(Status { doing, text, until: Some(now + stays), ..s });
@@ -94,6 +100,10 @@ impl Board {
     }
     pub fn tidy(&mut self, now: Instant) {
         self.0.retain(|s| s.until.is_none_or(|t| t > now));
+    }
+    /// Whether such a program has said something since Smooth started.
+    pub fn knows(&self, name: impl Fn(&str) -> bool) -> bool {
+        self.1.iter().any(|n| name(n))
     }
     pub fn latest(&self, now: Instant) -> Option<&Status> {
         self.0.iter().rfind(|s| s.until.is_none_or(|t| t > now))
