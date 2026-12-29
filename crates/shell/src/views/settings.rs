@@ -490,6 +490,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "pill.progress",
             "pill.player",
             "pill.lyrics",
+            "pill.wide",
             "home.new_songs",
             "home.idle",
             "home.opens",
@@ -1005,6 +1006,8 @@ fn islands(l: &mut List) {
 fn pill(l: &mut List) {
     let st = l.ui.st;
     let cfg = &st.cfg;
+    l.section(tr("Size"));
+    l.toggle(tr("Keep it wide"), tr("As wide as the volume needs, so that it does not grow when you turn the wheel"), cfg.pill.wide, |c| c.pill.wide ^= true);
     l.section(tr("What the pill shows"));
     l.toggle(tr("Music"), tr("What plays is listed below, so that you can leave it out"), cfg.pill.music, |c| c.pill.music ^= true);
     if cfg.pill.music {
