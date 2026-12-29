@@ -64,7 +64,7 @@ fn send(url: &str, headers: &str, body: Option<&str>, open: bool, wait: i32) -> 
         // SAFETY: the host pointer lies inside wide, which outlives this block.
         let after = u.lpszHostName.0.offset_from(wide.as_ptr()) as usize + u.dwHostNameLength as usize;
         let path = HSTRING::from_wide(&request_path(&wide[after..]));
-        let agent = HSTRING::from(concat!("Smooth/", env!("CARGO_PKG_VERSION")));
+        let agent = HSTRING::from(concat!("Satinbar/", env!("CARGO_PKG_VERSION")));
         // What is not encrypted stays in the house, so no proxy gets to see it.
         let proxy = if secure { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY } else { WINHTTP_ACCESS_TYPE_NO_PROXY };
         let s = Handle::new(WinHttpOpen(&agent, proxy, None, None, 0))?;

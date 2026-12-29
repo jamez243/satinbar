@@ -19,8 +19,8 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Padding.** Blank space. Add as much as you like; right-click it to remove it.
 - **Folders.** Press + in a folder to look for apps. *What is this folder for?* finds the apps that fit, and does so again when you install more. What you take out stays out. *Something else…* asks a model.
   A folder can also stand among the pinned apps: right-click it, choose *Put next to the Start button*, then drag it where you like.
-- **Task Manager.** *Settings → Advanced* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Smooth then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Smooth.
-- **File explorer.** Under Argus, *Settings → Advanced* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Smooth open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Smooth.
+- **Task Manager.** *Settings → Advanced* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Satinbar then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Satinbar.
+- **File explorer.** Under Argus, *Settings → Advanced* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Satinbar open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Satinbar.
 - **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. A pinned icon leaves the list behind the arrow; Shift and a right click on it brings it back there. Each goes by the name of its program.
 - **Weather in a corner.** *Settings → Areas of the bar → Weather → Show on the bar* takes it away from the clock and puts it at the far left. Drag it anywhere else you like.
 - **Calendar.** Click the date and time.
@@ -56,22 +56,22 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Modes.** *Settings → Modes*. Each has its own bar, pinned apps and folders. Change it there, with a right click on the bar, or type "gaming mode" in Start. One of them can start with a game and end with it.
 - **Themes.** *Settings → Appearance* saves the look as one file, opens such a file, or lets a model make one from your words. *Undo* brings the old look back. The file holds no apps, names or paths.
 - **Your own pills.** *Settings → Your own pills*. A pill shows what an address answers or what a script writes first. For JSON, name the value with dots, such as `attributes.temperature`.
-- **Let a model make a pill.** On the same page, write what it should show and press *Make it*. If it finds an address on the internet, Smooth calls it at once and tells the model when it fails, up to three tries. If it writes a script, you see all of it, and it runs only when you press *Try it* or *Save*.
+- **Let a model make a pill.** On the same page, write what it should show and press *Make it*. If it finds an address on the internet, Satinbar calls it at once and tells the model when it fails, up to three tries. If it writes a script, you see all of it, and it runs only when you press *Try it* or *Save*.
 - **Home Assistant.** Press *Add* next to it and end the address with the entity ID, such as `sensor.living_room`. Make a long-lived access token on your profile page there and paste it as the key. Windows keeps the key.
 - **Local model.** A pill that shows which model is loaded in Unsloth, Ollama or LM Studio, how full the graphics card is, how fast the last answer came, and a button to stop it. *Settings → Bar* adds it.
 
 ## AI limits
 
-- **Claude, Grok and Antigravity.** Switch one on in *Settings → AI limits*. Every 10 minutes Smooth starts its official program without a window and asks for the limits. That uses up nothing. The page has a button that installs the program with winget if it is missing, and one that signs in, once. The sign-in belongs to that program; Smooth never sees it.
-- **Claude Desktop** has no way to ask it for limits, but it brings Claude Code along, and Smooth uses that copy. It may still have to be signed in once by itself. Limits come with a paid plan.
-- **Codex** and **T3 Code** leave their numbers on this PC, and Smooth reads them there.
+- **Claude, Grok and Antigravity.** Switch one on in *Settings → AI limits*. Every 10 minutes Satinbar starts its official program without a window and asks for the limits. That uses up nothing. The page has a button that installs the program with winget if it is missing, and one that signs in, once. The sign-in belongs to that program; Satinbar never sees it.
+- **Claude Desktop** has no way to ask it for limits, but it brings Claude Code along, and Satinbar uses that copy. It may still have to be signed in once by itself. Limits come with a paid plan.
+- **Codex** and **T3 Code** leave their numbers on this PC, and Satinbar reads them there.
 
 ## AI models
 
 *Settings → AI models* adds one in four steps: provider, test, name, save. It knows OpenAI and what works like it, Codex, Claude, OpenRouter, Ollama, LM Studio, Azure OpenAI, Groq, Together AI, Gemini and Unsloth.
 
 - Windows keeps the key in its Credential Manager. It is not in the settings file and not in the log.
-- Smooth asks a model only when you press a button that says so. For a folder it sends your words and the names of your apps. The answer panel says where a question goes.
+- Satinbar asks a model only when you press a button that says so. For a folder it sends your words and the names of your apps. The answer panel says where a question goes.
 - **Ask from the pill.** Click the dynamic pill and type: the field at the bottom is ready. *Settings → Dynamic pill* can put it away.
 - **Conversations.** Each question opens the chat, with earlier ones on the left. Once a model is set up, a button for it stands just left of the dynamic pill. Take it off in *Settings → Bar* and it stays off. The last hundred stay in `chats.json` on this PC; *Settings → AI models* clears them or stops keeping them.
 - **The chat in a window.** The button next to its X gives it a window of its own, with a button on the bar. Put it away with the same button or Escape; the X closes it. The pin keeps its button on the bar for good, just left of the dynamic pill. Drag it elsewhere and it gets words. A chat that was pinned among the apps moves there by itself.
@@ -79,12 +79,12 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **What the pill opens on.** *Settings → Dynamic pill → It opens on*: notifications, stash, to-do list, or what was there before.
 - **The dot in the quiet pill** shows only while there are notifications.
 - **The quiet pill** says what comes next: an event today, what is to do, or whom to ask. *Settings → Dynamic pill* can make it the date, a greeting or your own words.
-- **Not this one.** The × beside an event sends it away from the pill for good. The calendar keeps it. Smooth remembers a number made of its time and title, not the title.
+- **Not this one.** The × beside an event sends it away from the pill for good. The calendar keeps it. Satinbar remembers a number made of its time and title, not the title.
 - **Ask from Start.** Type a question and press Enter.
 - **What you copied.** Right-click it: sum up, rewrite, translate. A picture or screenshot has *Ask about it*.
 - **What you missed.** *Notifications* has *Sum them up*. Login codes are left out.
 - **My day.** Type it in Start: weather, calendar and to-dos. This part needs no model. *Settings → Dynamic pill* can offer it each morning.
-- **Plain words.** Type "mute, dark mode, 30-minute timer" in Start. Smooth knows these words without a model. A model may only suggest the same few things, and you confirm.
+- **Plain words.** Type "mute, dark mode, 30-minute timer" in Start. Satinbar knows these words without a model. A model may only suggest the same few things, and you confirm.
 - Over plain `http://` it talks only to this PC and your own network.
 
 ## Programs that say what they are doing
@@ -100,12 +100,16 @@ It opens the named pipe `\\.\pipe\smooth-status-v1` and writes lines of UTF-8 JS
 
 - `state` is `listening`, `working` or `error`. A new line takes the place of the one before.
 - `end` without `text` clears at once. `linger_ms` is 10000 at most.
-- Smooth answers each line with `{"ok":true}` or `{"ok":false,"error":"…"}`. On `false`, or when there is no pipe, show a Windows notification instead.
+- Satinbar answers each line with `{"ok":true}` or `{"ok":false,"error":"…"}`. On `false`, or when there is no pipe, show a Windows notification instead.
 - When the connection closes without `end`, the status goes at once.
-- Only the user who runs Smooth can open the pipe, and only from this PC.
+- Only the user who runs Satinbar can open the pipe, and only from this PC.
 - The volume, a screenshot, a notification or a login code covers the status for a moment. Then it comes back.
 
-*Settings → Advanced* has a row for Voice Type, a dictation program that uses this. It says whether it is on this PC and connected. If it is not, *Get it* opens its [download page](https://github.com/jamez243/voice-type/releases/latest). The installer is not signed, so Windows may ask before it runs. Voice Type is not part of Smooth.
+*Settings → Advanced* has a row for Voice Type, a dictation program that uses this. It says whether it is on this PC and connected. If it is not, *Get it* opens its [download page](https://github.com/jamez243/voice-type/releases/latest). The installer is not signed, so Windows may ask before it runs. Voice Type is not part of Satinbar.
+
+## The name
+
+Satinbar was called Smooth until December 2026, like the original it is based on. What people see has the new name. Inside, the old one stays: the crates, the folder with the settings, the entries in the registry, the pipe and the file that updates bring. Texts keep the name of the original in the source, and `tr` puts ours in its place, so releases of the original still fit.
 
 ## Updates
 
@@ -115,8 +119,9 @@ Copies built here look for new versions in this fork, not in the original.
 
 1. It takes in the newest release of the original, `fursonek/smooth`.
 2. If that release changes the same lines as we did, it is left out whole. Our own changes are still published, and the run ends red and names the files until somebody merges them.
-3. It runs all tests, builds `smooth.exe`, pushes to `main` and publishes a release.
-4. Smooth then offers the new version, as it always has.
+3. It runs all tests, builds the program, pushes to `main` and publishes a release.
+4. Running copies ask for `smooth.exe`, so every release has the program under that name too, and it answers `--version` with `Smooth`.
+5. Satinbar then offers the new version, as it always has.
 
 *Settings → About* shows the day your copy was built and the version of the original it is built on. When the original has a newer one, the pill says so once and the page keeps showing it.
 

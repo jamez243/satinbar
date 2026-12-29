@@ -21,7 +21,7 @@ pub fn draw(ui: &mut Ui, step: u8) {
         0 => {
             mark(ui, rect(a.x, a.y, 44.0, 44.0));
             a.cut_top(62.0);
-            ui.text(&tr("This is {}").replace("{}", smooth_core::APP), a.cut_top(36.0), 26.0, 600, c.text);
+            ui.text(&tr("This is {}").replace("{}", smooth_core::NAME), a.cut_top(36.0), 26.0, 600, c.text);
             a.cut_top(6.0);
             let h = ui.para(tr("A floating bar instead of the taskbar, and one pill in the middle that turns into whatever you need: music, search, notes, a timer."), a, 14.0, c.dim);
             a.cut_top(h + 20.0);
@@ -86,11 +86,30 @@ fn head(ui: &mut Ui, a: &mut Rect, title: &str, sub: &str) {
     ui.text(sub, a.cut_top(24.0), 13.5, 400, ui.c.dim);
     a.cut_top(18.0);
 }
-/// The mark of the app: four drops around a point.
+/// The mark of the app: a ribbon laid in an S.
 pub fn mark(ui: &Ui, r: Rect) {
     let c = ui.c;
-    let (s, gap) = (r.w * 0.46, r.w * 0.08);
-    for (i, col) in [c.accent, c.accent.mix(c.text, 0.55), c.accent.mix(c.text, 0.55), c.accent].into_iter().enumerate() {
-        ui.p.fill(rect(r.x + (i % 2) as f32 * (s + gap), r.y + (i / 2) as f32 * (s + gap), s, s), s * 0.38, col);
-    }
+    // How thick the ribbon is, and the radius of its bends along the middle.
+    let (thick, bend) = (r.w * 0.2, r.w * 0.16);
+    let half = thick / 2.0;
+    let (left, right) = (half + bend, r.w - half - bend);
+    let (top, middle, bottom) = (r.h / 2.0 - 2.0 * bend, r.h / 2.0, r.h / 2.0 + 2.0 * bend);
+    // Half a circle around a point, from an angle and one way or the other.
+    let turn = |v: &mut Vec<(f32, f32)>, x: f32, y: f32, radius: f32, from: f32, way: f32| {
+        v.extend((0..=16).map(|i| {
+            let (s, c) = (from + way * i as f32 / 16.0 * std::f32::consts::PI).sin_cos();
+            (x + radius * c, y + radius * s)
+        }));
+    };
+    let (up, down) = (-std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2);
+    let mut o = vec![];
+    // One edge from the upper end to the lower one, and the other edge back.
+    turn(&mut o, left, top + bend, bend + half, up, -1.0);
+    turn(&mut o, right, middle + bend, bend - half, up, 1.0);
+    turn(&mut o, half, bottom, half, up, -1.0);
+    turn(&mut o, right, middle + bend, bend + half, down, -1.0);
+    turn(&mut o, left, top + bend, bend - half, down, 1.0);
+    turn(&mut o, r.w - half, top, half, down, -1.0);
+    ui.p.contours(&[o], r, c.accent);
+    ui.p.fill(rect(r.x + left - half, r.y + middle - half, right - left + thick, thick), half, c.accent.mix(c.text, 0.6));
 }

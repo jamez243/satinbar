@@ -20,7 +20,7 @@ pub fn write(cfg: &Config) -> String {
         let kept: Table = t.iter().filter(|(k, _)| keys.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
         out.insert(section.into(), Value::Table(kept));
     }
-    format!("# A theme for Smooth. Open it in Settings, Appearance.\n\n{}", toml::to_string_pretty(&out).unwrap_or_default())
+    format!("# A theme for Satinbar. Open it in Settings, Appearance.\n\n{}", toml::to_string_pretty(&out).unwrap_or_default())
 }
 
 /// The settings with that look, or `None` if there is none in the text. Whatever does not belong to

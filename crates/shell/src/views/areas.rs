@@ -159,7 +159,7 @@ fn inside_area(l: &mut List, i: Island) {
     let cfg = &l.ui.st.cfg;
     match i {
         Island::Apps => {
-            icon(l, tr("Icon of the Start button"), tr("The mark of Smooth"), "apps");
+            icon(l, tr("Icon of the Start button"), tr("Four drops"), "apps");
             if let Some(q) = l.row(tr("App icon size"), &format!("{} px", cfg.bar.icon_size), 230.0) {
                 let (least, most) = (Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX);
                 let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);

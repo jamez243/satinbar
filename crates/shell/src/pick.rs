@@ -38,7 +38,7 @@ pub fn tool() -> Option<String> {
 }
 /// A file with settings, to write into or to read from.
 pub fn settings(save: bool) -> Option<String> {
-    ask(save, tr("Settings"), w!("*.toml"), "Smooth.toml")
+    ask(save, tr("Settings"), w!("*.toml"), "Satinbar.toml")
 }
 /// A script of the user's own.
 pub fn script() -> Option<String> {
@@ -50,7 +50,7 @@ pub fn program() -> Option<String> {
 }
 /// A theme to read, or a place to write one.
 pub fn theme(save: bool) -> Option<String> {
-    ask(save, tr("Theme"), w!("*.toml"), "Smooth theme.toml")
+    ask(save, tr("Theme"), w!("*.toml"), "Satinbar theme.toml")
 }
 
 /// Where the pointer is while a colour is being picked: x above, y below.

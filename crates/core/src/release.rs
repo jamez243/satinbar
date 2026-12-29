@@ -6,6 +6,8 @@ use std::fmt;
 
 /// Where releases come from.
 pub const REPO: &str = "jamez243/smooth";
+/// The names it may have in the answer: GitHub leads from an old name of a repository to the new one.
+const NAMES: [&str; 2] = [REPO, "jamez243/satinbar"];
 /// What this fork is built on.
 pub const BASE: &str = "fursonek/smooth";
 /// The file of a release that is the program, for this processor. Older copies know the first name only.
@@ -77,7 +79,8 @@ pub fn read(json: &str) -> Option<Release> {
         sum: digest.strip_prefix("sha256:")?.into(),
         page: text(&v, "html_url"),
     };
-    let ours = r.url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) && r.page.starts_with(&format!("https://github.com/{REPO}/releases/"));
+    let from = |repo: &str| r.url.starts_with(&format!("https://github.com/{repo}/releases/download/")) && r.page.starts_with(&format!("https://github.com/{repo}/releases/"));
+    let ours = NAMES.into_iter().any(from);
     let whole = r.sum.len() == 64 && r.sum.bytes().all(|b| b.is_ascii_hexdigit()) && (1..=LARGEST).contains(&r.size);
     (ours && whole).then_some(r)
 }
@@ -226,6 +229,13 @@ mod tests {
         let r = answer(|_| {}).unwrap();
         assert_eq!((r.version, r.size), (Version(0, 3, 0), 3_000_000));
         assert!(r.sum.starts_with("ba7816bf"));
+        // The repository has moved to its new name.
+        let to = |v: &mut Value, name: &str| {
+            v["html_url"] = format!("https://github.com/{name}/releases/tag/v0.3.0").into();
+            v["assets"][0]["browser_download_url"] = format!("https://github.com/{name}/releases/download/v0.3.0/smooth.exe").into();
+        };
+        assert!(answer(|v| to(v, "jamez243/satinbar")).is_some_and(|r| r.url.contains("satinbar")));
+        assert_eq!(answer(|v| to(v, "somebody/satinbar")), None);
         assert_eq!(r.notes, [Note::Head("New".into()), Note::Item("Updates from the program itself, with notes".into()), Note::Item("Second".into()), Note::Text("Thanks!".into())]);
     }
     #[test]
