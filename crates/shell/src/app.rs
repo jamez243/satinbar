@@ -3051,7 +3051,7 @@ impl App {
         let Some(m) = util::monitors().into_iter().find(|m| m.id == id) else { return };
         self.shown.windows.iter_mut().filter(|p| Desk::of(&p.what) == Some(d)).for_each(|p| p.monitor = id);
         (s.m.id, s.ctx.monitor) = (id, id);
-        if (m.scale * self.st.cfg.general.factor(&m.key) - s.scale).abs() > 0.001 {
+        if (Overlay::window_scale(&self.st, &m, d) - s.scale).abs() > 0.001 {
             let (at, scroll) = ((s.m.x, s.m.y), s.scrolled());
             self.screens.retain(|s| s.desk != Some(d));
             (self.hover, self.pointer, self.focus) = (None, None, None);

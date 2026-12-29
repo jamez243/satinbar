@@ -29,6 +29,8 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Space between items** is in *Settings → Bar* too. Less of it takes the gaps first, then the space within each part.
 - **Start** lists your apps with the folders Windows has, or as tiles. *Only useful apps* puts away Windows tools, helpers, and what you have not used for a month; one click on *Tools and rarely used* shows them. A right click on an app puts it away or brings it back. A model can sort too: it gets the names of your apps, and only when you press *Sort*. All of it is in *Settings → Start and search*.
 - **Pinned and recent beside all apps.** *Settings → Start and search → Layout of Start* puts them on a panel of their own at the side, or back above the list. There you set the width of the panel and, for each of the two, icon size, rows and columns. Small tiles show no names; point at one to see it.
+- **Where Start opens.** At its button, unless you choose the pill or the middle of the screen in *Settings → Start and search*.
+- **Different from the original.** *Settings → Advanced* has switches for some things this fork does its own way: where Start opens, what the pill opens on, and the side panel in Start.
 - **Your own choices.** The same page lists every app you put away or brought back by hand. Open the row to undo a single one.
 - **Size on each screen** is in *Settings → General*, when you have more than one.
 - **Alignment of a pill.** *Default* follows the Pills category; left, center or right is for that pill alone.

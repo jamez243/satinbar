@@ -1740,7 +1740,8 @@ impl Default for SearchCfg {
             files: true,
             everything: false,
             windows_start: false,
-            start_at: StartAt::Pill,
+            // Where this fork has always opened it. The original begins with the pill.
+            start_at: StartAt::Button,
             start_size: StartSize::Normal,
             pinned: true,
             recent: true,
@@ -2541,6 +2542,11 @@ mod tests {
         assert!(c.bar.screens.is_empty());
         // One value of a newer version does not lose the others.
         assert!(Config::parse("[bar]\nedge = 'top'\n[bar.screens.tv]\nhide = 'later'").bar.edge == Edge::Top);
+    }
+    #[test]
+    fn start_opens_at_its_button_until_told_otherwise() {
+        let at = |raw: &str| Config::parse(raw).search.start_at;
+        assert_eq!([at(""), at("[search]\nfiles = true"), at("[search]\nstart_at = 'pill'")], [StartAt::Button, StartAt::Button, StartAt::Pill]);
     }
     #[test]
     fn a_bar_is_never_upright() {

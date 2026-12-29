@@ -18,9 +18,11 @@ use smooth_core::usage::seats;
 use smooth_core::{rect, Rect};
 use std::rc::Rc;
 
-pub const W: f32 = 880.0;
-pub const H: f32 = 620.0;
-pub const NAV: f32 = 216.0;
+pub const W: f32 = 940.0;
+pub const H: f32 = 800.0;
+pub const NAV: f32 = 236.0;
+/// How much larger all of it is where the screen has room.
+const ZOOM: f32 = 1.15;
 const ROW_PAD: f32 = 16.0;
 const ROW_RADIUS: f32 = 14.0;
 
@@ -51,6 +53,11 @@ fn page(p: Page) -> (char, &'static str) {
 /// Its size on a screen of `w`×`h`.
 pub fn fit(w: f32, h: f32) -> (f32, f32) {
     (W.min(w - 24.0), H.min(h - 90.0))
+}
+
+/// How much larger than usual things are in there. A small screen needs the room for the pages.
+pub fn zoom(w: f32, h: f32) -> f32 {
+    ((w - 24.0) / W).min((h - 90.0) / H).clamp(1.0, ZOOM)
 }
 
 pub fn draw(ui: &mut Ui, p: Page) {
@@ -1246,6 +1253,19 @@ fn shelf(l: &mut List, title: &'static str, pins: bool) {
     count(tr("Rows"), now.rows, Shelf::ROWS, Shelving::Rows);
     count(tr("Columns"), now.columns, Shelf::columns(pins), Shelving::Columns);
 }
+/// Where this fork does something else than the original, each with the way back. The same settings stand on the pages
+/// they belong to, with all there is to choose from.
+fn ways(l: &mut List) {
+    let cfg = &l.ui.st.cfg;
+    l.section(tr("Different from the original Smooth"));
+    l.toggle(tr("Start menu opens above the Start button"), tr("Off: out of the dynamic pill"), cfg.search.start_at == StartAt::Button, |c| {
+        c.search.start_at = if c.search.start_at == StartAt::Button { StartAt::Pill } else { StartAt::Button };
+    });
+    l.toggle(tr("The dynamic pill opens on notifications"), tr("Off: on what was in front before"), cfg.home.opens == Opens::Notes, |c| {
+        c.home.opens = if c.home.opens == Opens::Notes { Opens::Last } else { Opens::Notes };
+    });
+    l.toggle(tr("Pinned and recent beside all apps"), tr("Off: above them"), cfg.search.side.on, |c| c.search.side.on ^= true);
+}
 /// The apps somebody put away or brought back, all behind one row.
 fn own_choices(l: &mut List) {
     const KEY: &str = "own choices";
@@ -1569,6 +1589,7 @@ fn privacy(l: &mut List) {
 
 fn advanced(l: &mut List) {
     let st = l.ui.st;
+    ways(l);
     l.section(tr("Working with other programs"));
     let g = &st.cfg.general;
     let what = if g.media_keys { tr("While the bridge runs, the volume keys only show its overall volume") } else { tr("Needs “Volume keys”, under Shortcuts") };
@@ -1744,6 +1765,17 @@ fn short_url(u: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_window_is_larger_only_where_there_is_room() {
+        // The whole height is there for the pages, and what is shown is never smaller than it was.
+        for (w, h) in [(3840.0, 2160.0), (2194.0, 1234.0), (1920.0, 1080.0), (1536.0, 864.0), (1366.0, 768.0), (1024.0, 600.0)] {
+            let z = zoom(w, h);
+            let (fw, fh) = fit(w / z, h / z);
+            assert!((1.0..=ZOOM).contains(&z) && fw * z <= w && fh * z <= h - 90.0 + 0.1, "{z} on {w}x{h}");
+            assert!(h < 864.0 || (fh - 120.0) / Page::ALL.len() as f32 * z >= 34.0, "the list on the left is crowded on {w}x{h}");
+        }
+        assert_eq!((zoom(1920.0, 1080.0), zoom(1366.0, 768.0)), (ZOOM, 1.0));
+    }
     #[test]
     fn every_setting_is_on_one_page_or_stays_when_all_start_over() {
         // What people have put together themselves, or what is not on a page at all.

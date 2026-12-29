@@ -282,14 +282,14 @@ impl Overlay {
     /// `covered`: something is full screen there, so it starts out of sight. `game`: as after `vanish`.
     pub fn new(gfx: &Rc<Gfx>, st: &State, m: &Monitor, covered: bool, game: bool) -> Result<Overlay> {
         let (show, input) = win::pair(m.x, m.y, m.w, m.h)?;
-        Self::inside(gfx, st, m, show, input, covered, game).inspect_err(|_| {
+        Self::inside(gfx, st, m, m.scale * st.cfg.general.factor(&m.key), show, input, covered, game).inspect_err(|_| {
             win::destroy(input);
             win::destroy(show);
         })
     }
     /// A window of its own on this monitor: in the middle, or where it was.
     pub fn window(gfx: &Rc<Gfx>, st: &State, m: &Monitor, at: Option<(i32, i32)>, d: Desk) -> Result<Overlay> {
-        let k = m.scale * st.cfg.general.factor(&m.key);
+        let k = Self::window_scale(st, m, d);
         let (w, h) = (m.w as f32 / k, m.h as f32 / k);
         let (w, h) = match d {
             Desk::Settings => views::settings::fit(w, h),
@@ -299,15 +299,24 @@ impl Overlay {
         let (x, y) = kept_on(m, at.unwrap_or((m.x + (m.w - size[0]) / 2, m.y + (m.h - size[1]) / 2 - (12.0 * k) as i32)), size[0], (PAD * k) as i32);
         let m = Monitor { x, y, w: size[0], h: size[1], ..m.clone() };
         let (show, input) = win::own_pair(d.name(), m.x, m.y, m.w, m.h)?;
-        let mut o = Self::inside(gfx, st, &m, show, input, false, false).inspect_err(|_| {
+        let mut o = Self::inside(gfx, st, &m, k, show, input, false, false).inspect_err(|_| {
             win::destroy(input);
             win::destroy(show);
         })?;
         (o.desk, o.side, o.kept_off) = (Some(d), Side::Panel, true);
         Ok(o)
     }
-    fn inside(gfx: &Rc<Gfx>, st: &State, m: &Monitor, show: isize, input: isize, covered: bool, game: bool) -> Result<Overlay> {
-        let (scale, edge) = (m.scale * st.cfg.general.factor(&m.key), st.cfg.bar.edge);
+    /// How large everything in a window of its own is on this monitor.
+    pub fn window_scale(st: &State, m: &Monitor, d: Desk) -> f32 {
+        let k = m.scale * st.cfg.general.factor(&m.key);
+        match d {
+            Desk::Settings => k * views::settings::zoom(m.w as f32 / k, m.h as f32 / k),
+            Desk::Chat => k,
+        }
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn inside(gfx: &Rc<Gfx>, st: &State, m: &Monitor, scale: f32, show: isize, input: isize, covered: bool, game: bool) -> Result<Overlay> {
+        let edge = st.cfg.bar.edge;
         let c = &gfx.compositor;
         // Not the topmost layer: live pictures of windows go above it.
         let target = unsafe { c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(smooth_platform::util::hwnd(show), false)? };
@@ -915,6 +924,10 @@ impl Overlay {
             None => return false,
         };
         r.contains(x, y) && (y < r.y + head || x < r.x + side)
+    }
+    /// How far a place on the desktop is from the corner of the window, for `shift` to keep it there.
+    pub fn grip(&self, at: (i32, i32)) -> (i32, i32) {
+        apart(&self.m, at)
     }
     /// Move the window. Its heading stays on a screen, or nobody could take it back.
     pub fn shift(&mut self, x: i32, y: i32, on: &Monitor) {
@@ -1582,6 +1595,9 @@ impl Overlay {
 }
 
 /// Where a window `w` wide goes so that its heading, which begins `pad` below its top, can be reached.
+fn apart(m: &Monitor, (x, y): (i32, i32)) -> (i32, i32) {
+    (x - m.x, y - m.y)
+}
 fn kept_on(on: &Monitor, (x, y): (i32, i32), w: i32, pad: i32) -> (i32, i32) {
     let least = pad * 5;
     (x.clamp(on.x + least - w, (on.x + on.w - least).max(on.x + least - w)), y.clamp(on.y - pad, (on.y + on.h - pad * 3).max(on.y - pad)))
@@ -1630,6 +1646,15 @@ fn pixels(r: Rect, scale: f32, (x, y): (i32, i32)) -> Option<[i16; 4]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_dragged_window_stays_under_the_pointer() {
+        let window = Monitor { id: 1, name: String::new(), key: String::new(), x: 2400, y: 200, w: 976, h: 716, scale: 1.5, primary: false };
+        let on = Monitor { x: 1920, y: 0, w: 1920, h: 1080, ..window.clone() };
+        let (dx, dy) = apart(&window, (2900, 260));
+        let to = |x: i32, y: i32| kept_on(&on, (x - dx, y - dy), window.w, 48);
+        assert_eq!(to(2900, 260), (2400, 200), "it does not jump when it is taken");
+        assert_eq!(to(2910, 290), (2410, 230));
+    }
     #[test]
     fn a_window_can_always_be_taken_back() {
         let on = Monitor { id: 1, name: String::new(), key: String::new(), x: 1920, y: 0, w: 1920, h: 1080, scale: 1.0, primary: false };

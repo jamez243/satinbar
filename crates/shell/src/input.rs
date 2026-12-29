@@ -749,8 +749,8 @@ impl App {
             if let (Button::Left, true, Some(d)) = (button, self.screens[n].handle(x, y), self.screens[n].desk) {
                 self.set_field(None);
                 win::capture(Some(h));
-                let (px, py) = self.pointer();
-                self.grab = Grab::Desk(d, px, py);
+                let (dx, dy) = self.screens[n].grip(self.pointer());
+                self.grab = Grab::Desk(d, dx, dy);
                 return;
             }
             // On an empty part of the bar the right button still means the bar's menu.
