@@ -28,7 +28,7 @@ for view in home notes quick-own mixer calendar ask clips local modes own widget
   [ "$(jobs -r | wc -l)" -lt 3 ] || wait -n
 done
 wait
-for view in home pill-status pill-toast pill-code pill-music; do
+for view in home pill-status pill-toast pill-music; do
   draw "$view-busy" "$view" scale=2 screen=2560x1440
 done
 draw arrange settings-bar calm scale=2 screen=2560x1440 scroll=560

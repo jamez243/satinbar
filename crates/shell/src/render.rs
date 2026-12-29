@@ -59,7 +59,9 @@ pub fn run(args: &[String]) -> Result<()> {
             lived(&mut st);
         }
         if has("calm") {
-            (st.track, st.code, st.agents) = (None, None, None);
+            (st.track, st.agents) = (None, None);
+            // Far enough away that the pill says nothing about it yet.
+            (st.events[0].start, st.events[0].end) = (st.day.at(17 * 60), st.day.at(17 * 60 + 45));
         }
         for change in args.iter().filter_map(|a| a.strip_prefix("set=")) {
             match st.cfg.with(change) {
@@ -841,6 +843,7 @@ fn tray(st: &mut State) {
 /// A computer that somebody uses every day, for the pictures in the README: programs with icons of their own, a model that
 /// runs here and icons next to the clock. What the bar looks like comes with `set=`.
 fn lived(st: &mut State) {
+    st.code = None;
     st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
     let model = smooth_core::local::Loaded { name: "Qwen3-8B".into(), id: "m".into(), vram: Some(9 << 30) };
     st.local = Some(Local { name: "Muse".into(), models: vec![model], trouble: None, card: Some((9 << 30, 24 << 30)) });
