@@ -19,8 +19,8 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Padding.** Blank space. Add as much as you like; right-click it to remove it.
 - **Folders.** Press + in a folder to look for apps. *What is this folder for?* finds the apps that fit, and does so again when you install more. What you take out stays out. *Something else…* asks a model.
   A folder can also stand among the pinned apps: right-click it, choose *Put next to the Start button*, then drag it where you like.
-- **Task Manager.** *Settings → General* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Smooth then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Smooth.
-- **File explorer.** Under Argus, *Settings → General* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Smooth open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Smooth.
+- **Task Manager.** *Settings → Advanced* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Smooth then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Smooth.
+- **File explorer.** Under Argus, *Settings → Advanced* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Smooth open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Smooth.
 - **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. A pinned icon leaves the list behind the arrow; Shift and a right click on it brings it back there. Each goes by the name of its program.
 - **Weather in a corner.** *Settings → Areas of the bar → Weather → Show on the bar* takes it away from the clock and puts it at the far left. Drag it anywhere else you like.
 - **Calendar.** Click the date and time.
@@ -30,6 +30,7 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Start** lists your apps with the folders Windows has, or as tiles. *Only useful apps* puts away Windows tools, helpers, and what you have not used for a month; one click on *Tools and rarely used* shows them. A right click on an app puts it away or brings it back. A model can sort too: it gets the names of your apps, and only when you press *Sort*. All of it is in *Settings → Start and search*.
 - **Pinned and recent beside all apps.** *Settings → Start and search → Layout of Start* puts them on a panel of their own at the side, or back above the list. There you set the width of the panel and, for each of the two, icon size, rows and columns. Small tiles show no names; point at one to see it.
 - **Where Start opens.** At its button, unless you choose the pill or the middle of the screen in *Settings → Start and search*.
+- **Your own layout.** *Settings → Bar → Islands* moves everything on the bar when you choose *Middle* or *As in Windows*. *Your own*, beside them, brings back the places you had. It does so after *Reset the layout* too.
 - **Different from the original.** *Settings → Advanced* has switches for some things this fork does its own way: where Start opens, what the pill opens on, and the side panel in Start.
 - **Your own choices.** The same page lists every app you put away or brought back by hand. Open the row to undo a single one.
 - **Size on each screen** is in *Settings → General*, when you have more than one.

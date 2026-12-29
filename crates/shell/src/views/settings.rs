@@ -401,21 +401,9 @@ pub fn island_name(st: &State, i: Island) -> &str {
 /// The keys whose settings are on a page.
 fn keys_of(p: Page) -> &'static [&'static str] {
     match p {
-        Page::General => &[
-            "general.language",
-            "general.size",
-            "general.screens",
-            "general.argus",
-            "general.clock",
-            "general.week",
-            "general.calendar",
-            "general.second_calendar",
-            "general.replace_taskbar",
-            "games.step_aside",
-            "tools.task_manager",
-            "tools.file_manager",
-            "tools.settings",
-        ],
+        Page::General => {
+            &["general.language", "general.size", "general.screens", "general.clock", "general.week", "general.calendar", "general.second_calendar", "general.replace_taskbar", "games.step_aside"]
+        }
         Page::Look => &[
             "look.theme",
             "look.glass",
@@ -561,7 +549,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
         }
         Page::Feeds => &["weather.units", "weather.air"],
         Page::Privacy => &["feeds.clipboard", "feeds.skip_secrets", "feeds.forget_days", "feeds.remember"],
-        Page::Advanced => &["general.sonar_bridge"],
+        Page::Advanced => &["general.argus", "tools.task_manager", "tools.file_manager", "tools.settings", "general.sonar_bridge"],
         Page::Areas => &["bar.skins"],
         // Only what people have made themselves.
         Page::Models | Page::Own | Page::Modes => &[],
@@ -654,7 +642,6 @@ fn general(l: &mut List) {
         cfg.games.step_aside,
         |c| c.games.step_aside ^= true,
     );
-    stand_ins(l);
 }
 
 /// The three programs of Windows another one can take the place of.
@@ -864,7 +851,13 @@ fn bar(l: &mut List) {
     l.section(tr("Layout"));
     let layout = |to: Layout| -> Change { Rc::new(move |c: &mut Config| c.bar.arrange(to)) };
     let now = cfg.bar.layout();
-    l.pick(tr("Islands"), "", &[(tr("Middle"), Layout::Middle), (tr("As in Windows"), Layout::Windows)].map(|(name, to)| (name, now == Some(to), layout(to))));
+    let mut ways = [(tr("Middle"), Layout::Middle), (tr("As in Windows"), Layout::Windows)].map(|(name, to)| (name, now == Some(to), layout(to))).to_vec();
+    // A ready-made layout moves everything, so the way back is right beside it.
+    let kept = cfg.bar.kept.is_some();
+    if kept || now.is_none() {
+        ways.push((tr("Your own"), !kept && now.is_none(), Rc::new(|c: &mut Config| c.bar.restore_own())));
+    }
+    l.pick(tr("Islands"), if kept { tr("“Your own” brings back the places from before") } else { "" }, &ways);
     l.pick(
         tr("Background behind the bar"),
         tr("One strip of glass from side to side"),
@@ -1590,6 +1583,7 @@ fn privacy(l: &mut List) {
 fn advanced(l: &mut List) {
     let st = l.ui.st;
     ways(l);
+    stand_ins(l);
     l.section(tr("Working with other programs"));
     let g = &st.cfg.general;
     let what = if g.media_keys { tr("While the bridge runs, the volume keys only show its overall volume") } else { tr("Needs “Volume keys”, under Shortcuts") };
@@ -1814,6 +1808,7 @@ mod tests {
             "bar.chat_placed",
             "bar.pills_side",
             "bar.aligned",
+            "bar.kept",
             "home.words",
             "home.half_hour",
             "search.shown",

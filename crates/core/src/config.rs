@@ -693,6 +693,29 @@ pub struct Bar {
     pub without: Vec<String>,
     /// The chat was put next to the pill once. Whoever takes it off does not get it again.
     pub chat_placed: bool,
+    /// The places somebody gave the islands, while a ready-made layout or a reset has taken them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kept: Option<Kept>,
+}
+
+/// Where every island is.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Places {
+    pub order: Vec<Island>,
+    pub left: Vec<Island>,
+    pub right: Vec<Island>,
+    pub pills_side: Option<Side>,
+    pub aligned: Vec<Island>,
+    /// What single screens leave out.
+    pub without: BTreeMap<String, Vec<Island>>,
+}
+/// Somebody's own places, and those that took over from them.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Kept {
+    pub own: Places,
+    pub made: Places,
 }
 
 /// Where a screen differs from the others. What is not said here follows the settings for all of them.
@@ -873,6 +896,7 @@ impl Bar {
         if self.layout() == Some(to) {
             return;
         }
+        let was = self.places();
         use Island::*;
         let is = |i: &Island| self.order.contains(i);
         // The folders stay with the apps, and the button for the chat with the pill.
@@ -890,9 +914,44 @@ impl Bar {
         self.order = [&left[..], &middle, &right].concat();
         (self.left, self.right, self.pills_side, self.aligned) = (left, right, None, vec![]);
         self.note_sides();
+        self.keep_own(was);
+    }
+    fn places(&self) -> Places {
+        let without = self.screens.iter().filter(|(_, s)| !s.without.is_empty()).map(|(k, s)| (k.clone(), s.without.clone())).collect();
+        Places { order: self.order.clone(), left: self.left.clone(), right: self.right.clone(), pills_side: self.pills_side, aligned: self.aligned.clone(), without }
+    }
+    /// The islands have just been given other places than `was`. From one ready-made layout to the next, somebody's own
+    /// stays the one that is kept.
+    fn keep_own(&mut self, was: Places) {
+        let made = self.places();
+        if made == was {
+            return;
+        }
+        let own = match self.kept.take() {
+            Some(k) if k.made == was => k.own,
+            _ => was,
+        };
+        self.kept = (own != made).then_some(Kept { own, made });
+    }
+    /// Back to one's own places. What was put on the bar or taken off since then stays that way.
+    pub fn restore_own(&mut self) {
+        let Some(Kept { own, made }) = self.kept.take() else { return };
+        let now = self.places();
+        (self.order, self.left, self.right) = (own.order, own.left, own.right);
+        (self.pills_side, self.aligned) = (own.pills_side, own.aligned);
+        self.order.retain(|i| now.order.contains(i) || !made.order.contains(i));
+        for i in now.order.iter().filter(|i| !made.order.contains(i)) {
+            self.show(*i);
+        }
+        if now.without == made.without {
+            for (name, islands) in own.without {
+                self.screens.entry(name).or_default().without = islands;
+            }
+        }
     }
     /// The islands of the beginning in their places. What was pinned to the bar stays pinned.
     pub fn reset_layout(&mut self) {
+        let was = self.places();
         let new = Bar::default();
         (self.left, self.order, self.right) = (new.left, new.order, new.right);
         (self.pills_side, self.aligned) = (None, vec![]);
@@ -900,6 +959,7 @@ impl Bar {
         for s in self.screens.values_mut() {
             s.without.clear();
         }
+        self.keep_own(was);
     }
     /// Whether there is something for the island of the tray.
     pub fn has_tray(&self) -> bool {
@@ -1681,6 +1741,7 @@ impl Default for Bar {
             skins: BTreeMap::new(),
             without: vec![],
             chat_placed: false,
+            kept: None,
         }
     }
 }
@@ -1999,6 +2060,7 @@ impl Config {
         if keys.contains(&"bar.order") {
             // What is pinned stays, and has to be somewhere.
             c.bar.place_tray();
+            c.bar.keep_own(self.bar.places());
         }
         c
     }
@@ -2506,6 +2568,46 @@ mod tests {
         assert_eq!(b.layout(), None);
         b.reset_layout();
         assert_eq!((&b.part(Side::Left)[..], &b.part(Side::Center)[..], &b.part(Side::Right)[..]), (&[][..], &[Disk, Memory, Cpu, Tray, Status, Pill, Apps, Ai][..], &[][..]));
+    }
+    #[test]
+    fn ones_own_layout_comes_back() {
+        use Island::*;
+        let mut c = Config::default();
+        c.bar.put(Status, Some(Zone::Right));
+        c.bar.put(Github, Some(Zone::Left));
+        c.bar.put(Cpu, None);
+        c.bar.screens.entry("second".into()).or_default().without = vec![Memory];
+        let own = c.bar.places();
+        // Through every ready-made one and the file, and back.
+        c.bar.arrange(Layout::Windows);
+        c.bar.arrange(Layout::Middle);
+        c.bar.reset_layout();
+        assert!(c.bar.screens["second"].without.is_empty());
+        let mut c = Config::parse(&toml::to_string_pretty(&c).unwrap());
+        c.bar.restore_own();
+        assert_eq!((c.bar.places(), &c.bar.kept), (own.clone(), &None));
+        // Starting the page over can be taken back too.
+        let mut again = c.reset(&["bar.order", "bar.left", "bar.right", "bar.pills_side"]);
+        assert_ne!(again.bar.places(), own);
+        again.bar.restore_own();
+        assert_eq!(again.bar.places(), own);
+        // What came or went in between is not undone.
+        c.bar.arrange(Layout::Windows);
+        c.bar.put(Github, None);
+        c.bar.put(Weather, Some(Zone::Left));
+        c.bar.restore_own();
+        assert!(!c.bar.order.contains(&Github) && c.bar.order.contains(&Weather));
+        assert_eq!(c.bar.zone(Status), Some(Zone::Right));
+        // Nothing to keep where nothing changes, and what was moved by hand since is one's own from then on.
+        let mut b = Bar::default();
+        b.arrange(Layout::Middle);
+        assert_eq!(b.kept, None);
+        b.arrange(Layout::Windows);
+        b.place(Memory, Side::Left, 0);
+        let own = b.places();
+        b.arrange(Layout::Middle);
+        b.restore_own();
+        assert_eq!(b.places(), own);
     }
     #[test]
     fn a_bar_on_some_screens() {
