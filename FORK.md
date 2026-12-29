@@ -105,7 +105,7 @@ It opens the named pipe `\\.\pipe\smooth-status-v1` and writes lines of UTF-8 JS
 - Only the user who runs Smooth can open the pipe, and only from this PC.
 - The volume, a screenshot, a notification or a login code covers the status for a moment. Then it comes back.
 
-*Settings → Advanced* has a row for Voice Type, a dictation program that uses this. It says whether it is on this PC and connected.
+*Settings → Advanced* has a row for Voice Type, a dictation program that uses this. It says whether it is on this PC and connected. If it is not, *Get it* opens its [download page](https://github.com/jamez243/voice-type/releases/latest). The installer is not signed, so Windows may ask before it runs. Voice Type is not part of Smooth.
 
 ## Updates
 

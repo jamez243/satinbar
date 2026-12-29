@@ -1603,8 +1603,8 @@ fn advanced(l: &mut List) {
 }
 /// What Voice Type calls itself, and called itself before.
 const VOICE: [&str; 4] = ["voice type", "voicetype", "voice typer", "voicetyper"];
-/// Where to get it, once it is out.
-const VOICE_PAGE: Option<&str> = None;
+/// Where to get it.
+const VOICE_PAGE: Option<&str> = Some("https://github.com/jamez243/voice-type/releases/latest");
 
 fn about(l: &mut List) {
     let st = l.ui.st;
