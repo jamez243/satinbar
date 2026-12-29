@@ -1,7 +1,7 @@
 //! Fetching documents, and new versions of the program.
 use std::ffi::c_void;
 use windows::core::*;
-use windows::Win32::Foundation::E_INVALIDARG;
+use windows::Win32::Foundation::{ERROR_FILE_TOO_LARGE, E_INVALIDARG};
 use windows::Win32::Networking::WinHttp::*;
 
 struct Handle(*mut c_void);
@@ -25,7 +25,11 @@ impl Drop for Handle {
 const LIMIT: usize = 8 << 20;
 
 pub fn get(url: &str) -> Result<String> {
-    fetch(url, LIMIT, |_| {}).map(|b| String::from_utf8_lossy(&b).into_owned())
+    get_up_to(url, LIMIT)
+}
+/// The same for what may be longer.
+pub fn get_up_to(url: &str, limit: usize) -> Result<String> {
+    fetch(url, limit, |_| {}).map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 /// The server has answered that there is no such thing.
 pub fn missing(e: &Error) -> bool {
@@ -46,6 +50,10 @@ struct Reply {
 fn send(url: &str, headers: &str, body: Option<&str>, open: bool, wait: i32) -> Result<Reply> {
     unsafe {
         let wide: Vec<u16> = url.encode_utf16().collect();
+        // A length of 0 tells WinHTTP to look for a terminating NUL, which wide does not have.
+        if wide.is_empty() {
+            return Err(E_INVALIDARG.into());
+        }
         let mut u = URL_COMPONENTS { dwStructSize: size_of::<URL_COMPONENTS>() as u32, dwHostNameLength: u32::MAX, dwUrlPathLength: u32::MAX, ..Default::default() };
         WinHttpCrackUrl(&wide, 0, &mut u)?;
         let secure = u.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS;
@@ -53,7 +61,9 @@ fn send(url: &str, headers: &str, body: Option<&str>, open: bool, wait: i32) -> 
             return Err(E_INVALIDARG.into());
         }
         let host = HSTRING::from_wide(std::slice::from_raw_parts(u.lpszHostName.0, u.dwHostNameLength as usize));
-        let path = HSTRING::from_wide(std::slice::from_raw_parts(u.lpszUrlPath.0, wide.as_ptr_range().end.offset_from(u.lpszUrlPath.0) as usize));
+        // SAFETY: the host pointer lies inside wide, which outlives this block.
+        let after = u.lpszHostName.0.offset_from(wide.as_ptr()) as usize + u.dwHostNameLength as usize;
+        let path = HSTRING::from_wide(&request_path(&wide[after..]));
         let agent = HSTRING::from(concat!("Smooth/", env!("CARGO_PKG_VERSION")));
         // What is not encrypted stays in the house, so no proxy gets to see it.
         let proxy = if secure { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY } else { WINHTTP_ACCESS_TYPE_NO_PROXY };
@@ -83,8 +93,11 @@ impl Reply {
         loop {
             let mut n = 0;
             unsafe { WinHttpReadData(self.request.0, b.as_mut_ptr() as _, b.len() as u32, &mut n)? };
-            if n == 0 || out.len() > limit {
+            if n == 0 {
                 return Ok(out);
+            }
+            if out.len() + n as usize > limit {
+                return Err(ERROR_FILE_TOO_LARGE.into());
             }
             out.extend_from_slice(&b[..n as usize]);
             so_far(out.len());
@@ -109,6 +122,22 @@ pub fn call(r: &smooth_core::llm::Request) -> Result<(u32, String)> {
     // Never empty, so that no call is sent on to another address.
     let a = send(&r.url, &format!("Accept: application/json\r\n{headers}"), r.body.as_deref(), true, wait)?;
     Ok((a.code, String::from_utf8_lossy(&a.read(LIMIT, |_| {})?).into_owned()))
+}
+
+/// What follows the host in a URL, as the path of a request: `:port` is dropped, a missing path
+/// becomes `/` (also before a query), and the `#fragment` is never sent.
+fn request_path(rest: &[u16]) -> Vec<u16> {
+    let rest = rest.strip_prefix(&[b':' as u16]).map_or(rest, |r| {
+        let n = r.iter().take_while(|c| (b'0' as u16..=b'9' as u16).contains(c)).count();
+        &r[n..]
+    });
+    let rest = &rest[..rest.iter().position(|c| *c == b'#' as u16).unwrap_or(rest.len())];
+    let mut out = vec![];
+    if rest.first() != Some(&(b'/' as u16)) {
+        out.push(b'/' as u16);
+    }
+    out.extend_from_slice(rest);
+    out
 }
 
 #[cfg(test)]
@@ -146,5 +175,25 @@ mod tests {
         assert_eq!(call(&Request { url, headers: vec![], body: None }).unwrap().0, 302);
         assert!(t.join().unwrap().starts_with("GET "));
         assert!(get("http://127.0.0.1:9/").is_err());
+    }
+    fn path(s: &str) -> String {
+        String::from_utf16(&request_path(&s.encode_utf16().collect::<Vec<_>>())).unwrap()
+    }
+    #[test]
+    fn a_missing_path_is_the_root() {
+        assert_eq!(path(""), "/");
+        assert_eq!(path("?ics=1"), "/?ics=1");
+        assert_eq!(path(":8443"), "/");
+        assert_eq!(path(":8443?x=1#f"), "/?x=1");
+    }
+    #[test]
+    fn paths_stay_and_fragments_go() {
+        assert_eq!(path("/a/b?x=1#frag"), "/a/b?x=1");
+        assert_eq!(path(":443/cal.ics#top"), "/cal.ics");
+    }
+    #[test]
+    fn only_https_is_fetched() {
+        assert!(fetch("http://example.com/a", 10, |_| {}).is_err());
+        assert!(fetch("", 10, |_| {}).is_err());
     }
 }

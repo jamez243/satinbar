@@ -254,22 +254,15 @@ impl App {
         };
         let was = self.st.cfg.clone();
         self.set(|c| *c = new);
-        self.fresh_fields();
         self.st.themes = Themes { before: Some(Box::new(was)), said: Some(tr("This is it. “Undo” brings the old look back").into()), waits: false };
         self.dirty |= topic::VIEW;
     }
     pub fn undress(&mut self) {
         if let Some(was) = self.st.themes.before.take() {
             self.set(|c| theme::copy(&was, c));
-            self.fresh_fields();
         }
         self.st.themes.said = None;
         self.dirty |= topic::VIEW;
-    }
-    /// The field would otherwise write the old typeface back.
-    fn fresh_fields(&mut self) {
-        let t = TextBox::new(&self.st.cfg.look.font);
-        self.st.drafts.insert(Field::Font, t);
     }
     pub fn wish(&mut self) {
         let words = self.st.draft(Field::Wish).trim().to_string();
