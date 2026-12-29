@@ -223,7 +223,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         }
         "carried" => What::Carried(61),
         "quick" => What::Quick(Quick::Main),
-        "tray-list" | "tray-bar" => {
+        "tray-list" | "tray-bar" | "tray-ask" => {
             for (id, label) in [
                 ("Microsoft.Windows.Explorer", "Explorer"),
                 (r"C:\Windows\System32\notepad.exe", "Notepad"),
@@ -246,7 +246,13 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 }
             }
             match name {
-                "tray-bar" => {
+                "tray-bar" | "tray-ask" => {
+                    if name == "tray-ask" {
+                        st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
+                        st.cfg.bar.full = true;
+                        let at = st.cfg.bar.order.iter().position(|i| *i == Island::Tray).unwrap_or(0);
+                        st.cfg.bar.order.insert(at, Island::Chat);
+                    }
                     st.cfg.bar.order.retain(|i| !matches!(i, Island::Wallpaper | Island::Github | Island::Ai));
                     st.tasks.retain(|t| matches!(t.id.as_str(), "Microsoft.Windows.Explorer" | "MSEdge" | "Notes"));
                     st.code = None;

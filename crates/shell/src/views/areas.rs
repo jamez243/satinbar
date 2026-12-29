@@ -21,64 +21,91 @@ fn part_name(s: Side) -> &'static str {
     }
 }
 
-/// The parts of the bar as lists, in which islands are dragged up and down.
+const ROW: f32 = 40.0;
+const HEAD: f32 = 34.0;
+
+/// What is not on the bar and could be. Blank space can be added as often as one likes.
+fn spare(cfg: &Config) -> Vec<Option<Island>> {
+    let own = cfg.own.iter().map(|o| Island::Own(o.id));
+    Island::ALL.iter().copied().chain(own).filter(|i| !cfg.bar.order.contains(i)).map(Some).chain([None]).collect()
+}
+fn add_to(b: &mut Bar, i: Option<Island>, side: Side) {
+    let i = match i {
+        Some(i) => i,
+        None => match b.add_padding() {
+            Some(i) => i,
+            None => return,
+        },
+    };
+    b.show(i);
+    b.place(i, side, usize::MAX);
+}
+
+/// The parts of the bar as three columns, between which islands are dragged. The top one is the leftmost on the bar.
 pub fn arrange(l: &mut List) {
-    let st = l.ui.st;
+    let (st, c) = (l.ui.st, l.ui.c);
     let bar = &st.cfg.bar;
     l.section(tr("Arrange"));
-    l.note(tr("Hold the dots and drag to move something, also from one part into another. On the bar itself, drag an island."));
-    for side in Side::ALL {
-        let r = l.a.cut_top(30.0);
-        if !l.dry {
-            l.ui.out.marks.push((Mark::Part(side), r));
-            l.ui.text(part_name(side), r.inset(4.0, 0.0), 12.5, 600, l.ui.c.accent);
-        }
-        let part = bar.part(side);
+    l.note(tr("Drag anything up, down or into another column. The top of a column is its left end on the bar. Click a name for its settings."));
+    let columns = Side::ALL.map(|side| {
+        let key = format!("add:{side:?}");
+        let open = st.unfolded.contains(&key);
+        (side, bar.part(side), key, if open { spare(&st.cfg) } else { vec![] }, open)
+    });
+    let tall = columns.iter().map(|(_, part, _, more, _)| HEAD + (part.len().max(1) + 1 + more.len()) as f32 * ROW + 8.0).fold(0.0, f32::max);
+    let Some(all) = l.block(tall) else { return };
+    for ((side, part, key, more, open), col) in columns.into_iter().zip(all.columns(3, 8.0)) {
+        let ui = &mut *l.ui;
+        ui.out.marks.push((Mark::Part(side), col));
+        ui.p.fill(col, 14.0, c.well);
+        let mut a = col.inset(6.0, 0.0);
+        ui.center(part_name(side), a.cut_top(HEAD), 12.5, 600, c.accent);
         if part.is_empty() {
-            if let Some(r) = l.block(34.0) {
-                l.ui.p.fill(r.inset(0.0, 3.0), 12.0, l.ui.c.well);
-                l.ui.center(tr("Nothing here; drag something in"), r, 12.0, 400, l.ui.c.faint);
-            }
+            ui.center(tr("Drag something in"), a.cut_top(ROW), 12.0, 400, c.faint);
         }
         for i in part {
-            let Some(r) = l.block(42.0) else { continue };
-            let c = l.ui.c;
-            let r = r.inset(0.0, 2.0);
+            let r = a.cut_top(ROW).inset(0.0, 2.0);
             let held = st.dragged == Some(i);
-            l.ui.out.marks.push((Mark::Island(i), r));
-            l.ui.p.fill(r, 12.0, if held { c.raised } else { c.card });
+            ui.out.marks.push((Mark::Island(i), r));
+            ui.p.fill(r, 11.0, if held { c.raised } else { c.card });
             if held {
-                l.ui.p.stroke(r, 12.0, 1.6, c.accent);
+                ui.p.stroke(r, 11.0, 1.6, c.accent);
             }
-            let name = island_name(l.ui.st, i);
-            let mut q = r.inset(10.0, 0.0);
-            let s = l.ui.spot(rect(r.x, r.y, r.w - 84.0, r.h), name, 12.0, Act::None);
-            s.detail = part_name(side).into();
-            s.drag = Some(i.id());
-            let grip = q.cut_left(20.0);
+            let name = island_name(st, i);
+            let mut q = r.inset(8.0, 0.0);
+            let act = if matches!(i, Island::Padding(_)) { Act::None } else { Act::Area(i.id()) };
+            let s = ui.spot(r, name, 11.0, act);
+            (s.detail, s.tip, s.drag) = (part_name(side).into(), Some(name.into()), Some(i.id()));
+            let grip = q.cut_left(14.0);
             for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)] {
-                l.ui.p.circle(grip.x + 6.0 + x as f32 * 6.0, grip.cy() - 6.0 + y as f32 * 6.0, 1.5, if held { c.accent } else { c.dim });
+                ui.p.circle(grip.x + 3.0 + x as f32 * 5.0, grip.cy() - 5.0 + y as f32 * 5.0, 1.3, if held { c.accent } else { c.dim });
             }
-            q.cut_left(8.0);
+            q.cut_left(4.0);
             if !i.fixed() {
                 let label = format!("{}: {name}", tr("Take off the bar"));
-                l.ui.icon_button(q.cut_right(32.0).center(30.0, 30.0), g::CLOSE, &label, set(move |c| c.bar.order.retain(|x| *x != i)));
-            } else {
-                q.cut_right(32.0);
+                let b = q.cut_right(22.0).center(26.0, 26.0);
+                ui.p.icon(g::CLOSE, b, 10.0, c.dim);
+                ui.spot(b, &label, 13.0, set(move |c| c.bar.order.retain(|x| *x != i))).tip = Some(tr("Take off the bar").into());
             }
-            if !matches!(i, Island::Padding(_)) {
-                let label = format!("{}: {name}", tr("Settings"));
-                l.ui.icon_button(q.cut_right(36.0).center(30.0, 30.0), g::SETTINGS, &label, Act::Area(i.id()));
-            }
-            l.ui.text(name, q, 13.5, 400, c.text);
+            ui.text(name, q, 12.5, 400, c.text);
+        }
+        let label = format!("{}: {}", tr("Add"), part_name(side));
+        let b = a.cut_top(ROW).inset(0.0, 2.0);
+        ui.p.icon(if open { g::UP } else { g::ADD }, b, 12.0, c.dim);
+        ui.spot(b, &label, 11.0, Act::Fold(key)).role = Role::Toggle(open);
+        for i in more {
+            let mut r = a.cut_top(ROW).inset(0.0, 2.0);
+            let name = i.map_or(tr("Padding"), |i| island_name(st, i));
+            ui.p.stroke(r.inset(0.5, 0.5), 11.0, 1.0, c.track);
+            ui.spot(r, &format!("{label}: {name}"), 11.0, set(move |c| add_to(&mut c.bar, i, side))).tip = Some(name.into());
+            r = r.inset(8.0, 0.0);
+            ui.p.icon(g::ADD, r.cut_left(14.0), 10.0, c.accent);
+            r.cut_left(4.0);
+            ui.text(name, r, 12.5, 400, c.dim);
         }
     }
-    l.section(tr("Add to the bar"));
+    l.a.cut_top(8.0);
     l.button(tr("A pill of your own"), tr("Anything from an address or a script"), tr("Make one"), Act::Open(What::Settings(Page::Own)));
-    l.button(tr("Padding"), tr("Blank space; add as much as you like"), tr("Add"), set(|c| c.bar.add_padding()));
-    for i in Island::ALL.iter().copied().chain(st.cfg.own.iter().map(|o| Island::Own(o.id))).filter(|i| !bar.order.contains(i)) {
-        l.button(island_name(l.ui.st, i), "", tr("Add"), set(move |c| c.bar.show(i)));
-    }
 }
 
 /// What a category can be told, one after another.

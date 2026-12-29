@@ -701,17 +701,24 @@ pub fn by_tray(st: &State) -> bool {
     let shown: Vec<_> = part.into_iter().filter(|i| present(st, *i)).collect();
     shown.windows(2).any(|w| w == [Island::Tray, Island::Status])
 }
-/// The icons that were pinned, and the way to all of them.
+/// Whether a pill stands right before the icons. On the full background nothing parts them, so its space is enough.
+pub fn after_pill(st: &State) -> bool {
+    let part = st.cfg.bar.part(st.cfg.bar.side(Island::Tray));
+    let shown: Vec<_> = part.into_iter().filter(|i| present(st, *i)).collect();
+    shown.windows(2).any(|w| w[0].is_pill() && w[1] == Island::Tray)
+}
+/// The icons that were pinned, and the way to the others.
 fn tray(f: &mut Flow, st: &State) {
     let c = f.c;
-    f.gap(6.0);
-    f.add(28.0, |ui, r| {
+    let close = st.cfg.bar.full && after_pill(st);
+    f.gap(if close { 0.0 } else { 6.0 });
+    f.add(if close { 22.0 } else { 28.0 }, |ui, r| {
         let top = st.cfg.bar.edge == smooth_core::config::Edge::Top;
         let own = glyphs::find(&st.cfg.bar.skin(Island::Tray).icon);
         ui.p.icon(own.unwrap_or(if top { g::DOWN } else { g::UP }), r, if own.is_some() { 15.0 } else { 11.0 }, c.dim);
-        let s = ui.spot(r.center(28.0, 32.0), tr("All background icons"), 11.0, Act::Toggle(What::Widget(Island::Tray)));
+        let s = ui.spot(r.center(r.w, 32.0), tr("Other background icons"), 11.0, Act::Toggle(What::Widget(Island::Tray)));
         s.alt = Act::Open(What::Menu(Menu::Bar(Some(Island::Tray))));
-        s.tip = Some(tr("All background icons").into());
+        s.tip = Some(tr("Other background icons").into());
     });
     for i in super::extras::on_bar(st) {
         f.add(30.0 + st.cfg.bar.skin(Island::Tray).space, |ui, r| {

@@ -587,12 +587,12 @@ impl Bar {
         let last = self.part(side).last().and_then(|n| self.order.iter().position(|o| o == n)).map(|x| x + 1);
         self.order.insert(at.or(last).unwrap_or(self.order.len()), i);
     }
-    /// Blank space at the end of the middle.
-    pub fn add_padding(&mut self) {
-        if let Some(i) = (1..=u8::MAX).map(Island::Padding).find(|i| !self.order.contains(i)) {
-            self.keep(i, Side::Center);
-            self.order.push(i);
-        }
+    /// Blank space at the end of the middle. `None` when there is all there can be.
+    pub fn add_padding(&mut self) -> Option<Island> {
+        let i = (1..=u8::MAX).map(Island::Padding).find(|i| !self.order.contains(i))?;
+        self.keep(i, Side::Center);
+        self.order.push(i);
+        Some(i)
     }
     /// Where the look of an island is written: with its own, or with that of all pills.
     pub fn skin_key(&self, i: Island) -> String {

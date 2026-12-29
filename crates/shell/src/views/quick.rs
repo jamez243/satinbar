@@ -142,14 +142,25 @@ pub fn mode_name(m: Mode) -> &'static str {
     }
 }
 
+/// The sign at the start of a slider is a button of its own, on a darker disc while it is on.
+fn sign(ui: &mut Ui, r: Rect, glyph: char, label: &str, on: bool, act: Act) {
+    let (b, c) = (rect(r.x, r.y, r.h, r.h).inset(4.0, 4.0), ui.c);
+    if on {
+        ui.p.circle(b.cx(), b.cy(), b.w / 2.0, c.on_accent);
+    }
+    ui.p.icon(glyph, b, (r.h * 0.44).min(17.0), if on { c.accent } else { c.on_accent });
+    let s = ui.spot(b, label, b.w / 2.0, act);
+    (s.role, s.tip) = (Role::Toggle(on), Some(label.into()));
+}
 /// A button at the end of a slider, and what is left for the slider.
-fn end(ui: &mut Ui, mut r: Rect, glyph: char, label: &str, on: bool, to: Quick) -> Rect {
+fn end(ui: &mut Ui, mut r: Rect, glyph: char, label: &str, on: bool, act: Act) -> Rect {
     let c = ui.c;
     let b = r.cut_right(r.h);
     r.cut_right(8.0);
     ui.p.fill(b, b.h / 2.0, if on { c.accent } else { c.card });
     ui.p.icon(glyph, b, 15.0, if on { c.on_accent } else { c.text });
-    ui.spot(b, label, b.h / 2.0, Act::Open(What::Quick(to))).tip = Some(label.into());
+    let s = ui.spot(b, label, b.h / 2.0, act);
+    (s.role, s.tip) = (Role::Toggle(on), Some(label.into()));
     r
 }
 /// The screens with a slider of their own: with only one the slider of all of them will do.
@@ -246,27 +257,25 @@ fn main(ui: &mut Ui, mut a: Rect) {
         tr("Sound"),
         out.map_or(tr("No output"), |d| &d.name),
         !st.sound.muted && out.is_some(),
-        Act::Mute,
-        Some(Act::Open(What::Quick(Quick::Sound))),
+        Act::Open(What::Quick(Quick::Devices)),
+        Some(Act::Open(What::Quick(Quick::Devices))),
     );
     let plan = st.mode.map(mode_name).or(st.plans.iter().find(|p| p.active).map(|p| p.name.as_str())).unwrap_or("");
     let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
     wide(ui, row[1], if saver { g::LEAF } else { g::SPEED }, tr("Power"), plan, saver, Act::Open(What::Quick(Quick::Power)), Some(Act::Open(What::Quick(Quick::Power))));
     a.cut_top(12.0);
     if let Some(s) = brightness(st, ui.ctx) {
-        let r = end(ui, a.cut_top(38.0), g::CLOCK, tr("Brightness by the time of day"), st.cfg.light.auto, Quick::Light);
-        ui.slider(r, s.level, Some(g::SUN), tr("Brightness"), Slide::Dim);
+        let auto = st.cfg.light.auto;
+        let r = end(ui, a.cut_top(38.0), g::CLOCK, tr("Brightness by the time of day"), false, Act::Open(What::Quick(Quick::Light)));
+        ui.slider(r, s.level, None, tr("Brightness"), Slide::Dim);
+        sign(ui, r, g::SUN, if auto { tr("Brightness: automatic") } else { tr("Brightness: by hand") }, auto, Act::Set(Rc::new(|c| c.light.auto ^= true)));
         a.cut_top(10.0);
     }
     let label = tr("Volume mixer");
-    let mut volume = a.cut_top(38.0);
-    let button = volume.cut_right(30.0);
-    volume.cut_right(4.0);
-    let toggle = ui.icon_button(button, if st.mixer { g::UP } else { g::DOWN }, label, Act::Mixer);
-    toggle.role = Role::Toggle(st.mixer);
-    toggle.tip = Some(label.into());
-    let r = end(ui, volume, g::HEADPHONES, tr("Speakers and microphones"), false, Quick::Devices);
-    ui.slider(r, if st.sound.muted { 0.0 } else { st.sound.volume }, Some(volume_glyph(st)), tr("Volume"), Slide::Volume);
+    let r = end(ui, a.cut_top(38.0), if st.mixer { g::UP } else { g::DOWN }, label, st.mixer, Act::Mixer);
+    let muted = st.sound.muted;
+    ui.slider(r, if muted { 0.0 } else { st.sound.volume }, None, tr("Volume"), Slide::Volume);
+    sign(ui, r, volume_glyph(st), if muted { tr("Unmute") } else { tr("Mute") }, muted, Act::Mute);
     a.cut_top(10.0);
 
     // The list scrolls only when the screen has no room for all of it.

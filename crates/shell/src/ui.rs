@@ -215,7 +215,7 @@ impl Out {
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Mark {
-    /// Below this one a part of the bar begins.
+    /// The column of a part of the bar.
     Part(smooth_core::layout::Side),
     Island(smooth_core::config::Island),
 }

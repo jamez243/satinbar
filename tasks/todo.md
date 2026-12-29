@@ -191,4 +191,12 @@ Rules for all of it: a model hears nothing until you click or press Enter; the p
 # Round 11: notifications without delay
 
 - [x] Look for new notifications four times a second, not every 1.5 seconds. A look that came before Windows had written the words down cost another 1.5.
-- [ ] Try it with VoiceTyper on the real computer
+- [x] Try it with VoiceTyper on the real computer: 0.2 to 0.8 s
+
+# Round 12: quick settings, tray and order
+
+- [x] On the full background the tray arrow stands closer to a pill before it.
+- [x] The *Sound* box opens the speakers and microphones. The speaker in the slider mutes, the sun switches automatic brightness, and the arrow for the mixer has the place of the headphones.
+- [x] A pinned tray icon is on the bar or behind the arrow, never both.
+- [x] *Settings → Bar*: left, middle and right as columns, to drag between, add to and take off.
+- [ ] Something better for Power, Focus, Dark, Screenshot, Colour picker and Accessibility: wait for the user's pick
