@@ -190,11 +190,10 @@ impl Palette {
     pub fn of_bar(&self) -> Self {
         Self { tint: self.bar, ..*self }
     }
-    /// `strength`: 0 is clear, 1 is solid.
-    pub fn new(dark: bool, accent: Color, strength: f32) -> Self {
+    /// How dense the glass of the bar and of its panels is: 0 is clear, 1 is solid.
+    pub fn new(dark: bool, accent: Color, (bar, panels): (f32, f32)) -> Self {
         let (h, _, _) = accent.hsl();
-        let strength = strength.clamp(0.0, 1.0);
-        let panel = strength.max(Self::PANEL_LEAST);
+        let (bar, panels) = (bar.clamp(0.0, 1.0), panels.clamp(Self::PANEL_LEAST, 1.0));
         let on_accent = if accent.contrast(rgb(0x101014)) >= accent.contrast(Color::WHITE) { rgb(0x101014) } else { Color::WHITE };
         if dark {
             let base = Color::from_hsl(h, 0.16, 0.075);
@@ -213,8 +212,8 @@ impl Palette {
                 line: Color::WHITE.alpha(0.09),
                 accent,
                 on_accent,
-                tint: glass(panel),
-                bar: glass(strength),
+                tint: glass(panels),
+                bar: glass(bar),
                 solid: Color::from_hsl(h, 0.10, 0.09),
                 rim: (Color::WHITE.alpha(0.16), Color::WHITE.alpha(0.048)),
                 edge: None,
@@ -249,8 +248,8 @@ impl Palette {
                 line: Color::BLACK.alpha(0.08),
                 accent,
                 on_accent: Color::WHITE,
-                tint: glass(panel),
-                bar: glass(strength),
+                tint: glass(panels),
+                bar: glass(bar),
                 solid: Color::from_hsl(h, 0.16, 0.95),
                 rim: (Color::WHITE.alpha(0.7), Color::WHITE.alpha(0.21)),
                 edge: None,
@@ -330,7 +329,7 @@ mod tests {
     fn small_grey_text_is_readable() {
         for h in (0..360).step_by(15) {
             for dark in [true, false] {
-                let p = Palette::new(dark, vivid(Color::from_hsl(h as f32, 0.9, 0.4)), 0.7);
+                let p = Palette::new(dark, vivid(Color::from_hsl(h as f32, 0.9, 0.4)), (0.7, 0.7));
                 let on = |c: Color, below: Color| below.mix(c.alpha(1.0), c.a);
                 for below in [p.solid, on(p.card, p.solid), on(p.well, p.solid)] {
                     let (dim, faint) = (on(p.dim, below).contrast(below), on(p.faint, below).contrast(below));
@@ -343,7 +342,9 @@ mod tests {
     #[test]
     fn the_bar_goes_from_clear_to_solid_and_panels_do_not() {
         for dark in [true, false] {
-            let at = |k| Palette::new(dark, rgb(0x7aa2ff), k);
+            let at = |k| Palette::new(dark, rgb(0x7aa2ff), (k, k));
+            let apart = Palette::new(dark, rgb(0x7aa2ff), (0.1, 0.8));
+            assert_eq!((apart.bar, apart.tint), (at(0.1).bar, at(0.8).tint), "each has its own");
             assert_eq!((at(0.0).bar.0.a, at(0.0).bar.1.a), (0.0, 0.0));
             assert_eq!((at(1.0).bar.0.a, at(1.0).bar.1.a), (1.0, 1.0));
             assert_eq!(at(0.0).tint, at(Palette::PANEL_LEAST).tint, "panels can still be read");
@@ -385,7 +386,7 @@ mod tests {
     fn text_is_readable_on_every_accent() {
         for h in (0..360).step_by(15) {
             for dark in [true, false] {
-                let p = Palette::new(dark, vivid(Color::from_hsl(h as f32, 0.9, 0.4)), 0.7);
+                let p = Palette::new(dark, vivid(Color::from_hsl(h as f32, 0.9, 0.4)), (0.7, 0.7));
                 assert!(p.text.contrast(p.solid) > 7.0);
                 assert!(p.on_accent.contrast(p.accent) > 3.0, "hue {h} dark {dark}: {}", p.on_accent.contrast(p.accent));
             }

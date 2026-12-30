@@ -571,8 +571,10 @@ pub struct Switcher {
 pub struct Look {
     pub theme: Theme,
     pub glass: Glass,
-    /// 0 (clear) – 1 (solid). Panels stay at 0.3 or more.
+    /// The glass of the bar: 0 (clear) – 1 (solid).
     pub tint: f32,
+    /// The glass of the panels, 0.3 – 1. Without it they are like the bar.
+    pub panels: Option<f32>,
     /// How dark the shadows are, in per cent. At 0 there are none.
     pub shadows: f32,
     /// How round the corners of islands and panels are, in per cent. At 0 they are square.
@@ -1658,12 +1660,21 @@ impl Default for General {
         }
     }
 }
+impl Look {
+    pub const PANELS: (f32, f32) = (crate::color::Palette::PANEL_LEAST, 1.0);
+
+    /// How dense the glass of the panels is.
+    pub fn of_panels(&self) -> f32 {
+        self.panels.unwrap_or(self.tint).clamp(Self::PANELS.0, Self::PANELS.1)
+    }
+}
 impl Default for Look {
     fn default() -> Self {
         Self {
             theme: Theme::Auto,
             glass: Glass::Live,
             tint: 0.62,
+            panels: None,
             shadows: 100.0,
             corners: 100.0,
             border: Border::Normal,
@@ -2008,6 +2019,7 @@ impl Config {
         self.general.screens.retain(|_, k| k.is_finite() && *k != 1.0);
         self.general.screens.values_mut().for_each(|k| *k = k.clamp(0.5, 2.0));
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.0, 1.0) } else { 0.62 };
+        self.look.panels = self.look.panels.filter(|k| k.is_finite()).map(|k| k.clamp(Look::PANELS.0, Look::PANELS.1));
         for part in [&mut self.look.shadows, &mut self.look.corners] {
             *part = if part.is_finite() { part.clamp(0.0, 100.0).round() } else { 100.0 };
         }

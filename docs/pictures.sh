@@ -29,6 +29,7 @@ styled little 'images\satin.jpg' '#7389a7'
 for part in 0.0 0.3 0.6 1.0; do
   draw "opacity-$part" bar calm screen=1600x900 scale=2 "set=look.glass='live'" "set=look.tint=$part"
 done
+draw opacity-settings settings-look calm scale=1.75 screen=2560x1440 "set=look.glass='live'" "set=look.tint=0.1" "set=look.panels=0.8"
 # What the pill can say.
 for pill in ask music timer toast next code volume status agent call weather download stopwatch agents output; do
   draw "says-$pill" "pill-$pill" scale=2.5 screen=2560x1440 calm &
