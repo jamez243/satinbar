@@ -5,9 +5,9 @@ use serde_json::Value;
 use std::fmt;
 
 /// Where releases come from.
-pub const REPO: &str = "jamez243/smooth";
+pub const REPO: &str = "jamez243/satinbar";
 /// The names it may have in the answer: GitHub leads from an old name of a repository to the new one.
-const NAMES: [&str; 2] = [REPO, "jamez243/satinbar"];
+const NAMES: [&str; 2] = [REPO, "jamez243/smooth"];
 /// What this fork is built on.
 pub const BASE: &str = "fursonek/smooth";
 /// The file of a release that is the program, for this processor. Older copies know the first name only.
@@ -234,7 +234,7 @@ mod tests {
             v["html_url"] = format!("https://github.com/{name}/releases/tag/v0.3.0").into();
             v["assets"][0]["browser_download_url"] = format!("https://github.com/{name}/releases/download/v0.3.0/smooth.exe").into();
         };
-        assert!(answer(|v| to(v, "jamez243/satinbar")).is_some_and(|r| r.url.contains("satinbar")));
+        assert!(answer(|v| to(v, "jamez243/smooth")).is_some_and(|r| r.url.contains("jamez243/smooth")));
         assert_eq!(answer(|v| to(v, "somebody/satinbar")), None);
         assert_eq!(r.notes, [Note::Head("New".into()), Note::Item("Updates from the program itself, with notes".into()), Note::Item("Second".into()), Note::Text("Thanks!".into())]);
     }

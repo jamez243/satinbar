@@ -1,6 +1,7 @@
 //! What typing in Start finds.
 use crate::state::*;
 use crate::ui::g;
+use smooth_core::config::Tool;
 use smooth_core::i18n::{pair, tr};
 use smooth_core::removal::Remove;
 use smooth_core::{calc, quickadd, search};
@@ -82,9 +83,13 @@ pub const TOOLS: &[(&str, &str, &str, char)] = &[
 pub fn argus(st: &State) -> Option<&str> {
     st.apps.iter().find(|a| a.target.to_lowercase().ends_with("\\argus.exe")).map(|a| a.id.as_str())
 }
-/// The file explorer Arke. It has no installer, so its shortcut in Start leads to it.
-pub fn arke(st: &State) -> Option<&str> {
-    st.apps.iter().map(|a| a.target.as_str()).find(|t| t.to_lowercase().ends_with("\\arke.exe"))
+/// The file explorer Arke. It has no installer, so its shortcut in Start leads to it, or that it opens the folders of Windows,
+/// or that it was chosen here.
+pub fn arke(st: &State) -> Option<String> {
+    let is = |p: &str| p.to_lowercase().ends_with("\\arke.exe");
+    let chosen = st.cfg.tools.chosen(Tool::Files).filter(|p| is(p));
+    let app = || st.apps.iter().map(|a| a.target.as_str()).find(|t| is(t));
+    chosen.or_else(app).map(String::from).or_else(|| smooth_platform::util::opens_folders().filter(|p| is(p) && std::path::Path::new(p).is_file()))
 }
 /// Opens the task manager of one's choice.
 pub fn task_manager(st: &State) -> Act {

@@ -166,7 +166,7 @@ fn inside_area(l: &mut List, i: Island) {
                 l.ui.slider(r, (cfg.bar.icon_size - least) / (most - least), None, tr("App icon size"), Slide::IconSize);
             }
             l.toggle(tr("Middle-click to close an app"), tr("Closes all its windows instead of opening a new one"), cfg.bar.middle_click_closes, |c| c.bar.middle_click_closes ^= true);
-            l.toggle(tr("Show names while pointing"), "", cfg.bar.labels, |c| c.bar.labels ^= true);
+            l.toggle(tr("Show names while pointing"), tr("The name of the app over its icon"), cfg.bar.labels, |c| c.bar.labels ^= true);
             for id in &cfg.bar.hidden_apps {
                 let k = id.clone();
                 l.button(&l.ui.st.app_name(id), tr("Hidden from the bar"), tr("Show again"), set(move |c| c.bar.hidden_apps.retain(|x| *x != k)));
@@ -191,7 +191,7 @@ fn shown(l: &mut List, i: Island) {
 fn side(l: &mut List, i: Island) {
     let now = l.ui.st.cfg.bar.side(i);
     let to = |s: Side| Rc::new(move |c: &mut Config| c.bar.keep(i, s)) as Change;
-    l.pick(tr("Alignment"), "", &Side::ALL.map(|s| (part_name(s), now == s, to(s))));
+    l.pick(tr("Alignment"), tr("Which third of the bar it stands in"), &Side::ALL.map(|s| (part_name(s), now == s, to(s))));
 }
 
 fn pills(l: &mut List) {
@@ -269,7 +269,7 @@ fn inside_pill(l: &mut List, i: Island) {
     }
     if bar.skins.contains_key(&id) {
         let k = id.clone();
-        l.button(tr("Look like the other pills"), "", tr("Reset"), set(move |c| drop(c.bar.skins.remove(&k))));
+        l.button(tr("Look like the other pills"), tr("Forgets the background and colours you gave this one"), tr("Reset"), set(move |c| drop(c.bar.skins.remove(&k))));
     }
 }
 
@@ -282,7 +282,7 @@ fn look(l: &mut List, key: &str, skin: &Skin) {
     };
     let fill = |f: Fill| dress(Rc::new(move |s| s.fill = f));
     let fills = [(tr("Glass"), Fill::Glass), (tr("Shaded"), Fill::Shade), (tr("Colour"), Fill::Colour), (tr("Outline"), Fill::Outline), (tr("None"), Fill::None)];
-    l.pick(tr("Background"), "", &fills.map(|(n, f)| (n, skin.fill == f, fill(f))));
+    l.pick(tr("Background"), tr("What lies behind it"), &fills.map(|(n, f)| (n, skin.fill == f, fill(f))));
     if matches!(key, "apps" | "folders" | "tray" | PILLS) {
         let (least, most) = Skin::SPACES;
         let sub = if skin.space == 0.0 { tr("The usual").to_string() } else { format!("{:+} px", skin.space) };

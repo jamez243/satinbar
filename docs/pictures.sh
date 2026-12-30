@@ -39,7 +39,7 @@ for open in start-beside home quick-own mixer calendar search ask clips weather 
   wait
 done
 # Single panels.
-for view in home notes quick-own mixer calendar ask clips local modes own widget-ai boxes settings-look settings-areas settings-advanced; do
+for view in home notes quick-own mixer calendar ask clips local modes own widget-ai boxes settings-look settings-areas; do
   draw "$view" "$view" calm scale=2 screen=2560x1440 &
   [ "$(jobs -r | wc -l)" -lt 3 ] || wait -n
 done
@@ -47,5 +47,6 @@ wait
 for view in home pill-status pill-toast pill-music; do
   draw "$view-busy" "$view" scale=2 screen=2560x1440
 done
-draw arrange settings-bar calm screen=2194x1234 scale=1.75 screen=2560x1440 scroll=560
+draw arrange settings-bar calm scale=1.75 screen=2560x1440 scroll=660
+draw settings-advanced settings-advanced calm scale=1.75 screen=2560x1440 "set=tools.file_manager='C:\Apps\Arke\arke.exe'"
 ls "$out"

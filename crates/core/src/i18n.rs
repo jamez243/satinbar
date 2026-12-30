@@ -8,6 +8,9 @@
 //! The `@add_` lines are what somebody writes in that language when they add an appointment or a timer: words or phrases with
 //! commas between them. They are understood next to the English ones.
 //!
+//! `en.txt` holds only what this fork says in plainer English: the text in the source stays that of the original, so that its
+//! translations and its changes still fit.
+//!
 //! `build.rs` packs the files. A language that is not in use costs a few kilobytes of the program and no memory.
 use crate::{APP, NAME};
 use std::collections::{BTreeMap, HashMap};
@@ -480,7 +483,7 @@ fn ours(text: &'static str) -> &'static str {
     }
     DONE.lock().unwrap_or_else(|e| e.into_inner()).entry(text).or_insert_with(|| text.replace(APP, NAME).leak())
 }
-/// The English text behind one that `tr` gave out, or nothing if it is English already.
+/// The English text behind one that `tr` gave out, or nothing if it is that already.
 pub fn english(shown: &str) -> Option<&'static str> {
     current().texts().one.iter().find(|(_, t)| ours(t) == shown).map(|(en, _)| *en)
 }
@@ -775,7 +778,8 @@ mod tests {
     #[test]
     fn catalogs_are_whole() {
         assert_eq!(LOCALES[SOURCE].code, "en");
-        assert!(LOCALES[SOURCE].texts().one.is_empty());
+        // English says a few things in plainer words than the original. A text that is gone needs none.
+        assert!(LOCALES[SOURCE].texts().one.keys().all(|en| known(en)));
         let codes: HashSet<_> = LOCALES.iter().map(|l| l.code).collect();
         assert_eq!(codes.len(), LOCALES.len(), "a code is used twice");
         let mut tags = HashSet::new();
