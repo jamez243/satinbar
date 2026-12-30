@@ -934,7 +934,7 @@ impl Overlay {
         let (x, y) = kept_on(on, (x, y), self.m.w, (PAD * self.scale) as i32);
         if (x, y) != (self.m.x, self.m.y) {
             (self.m.x, self.m.y) = (x, y);
-            win::shift([self.show, self.input], x, y);
+            win::shift([(self.show, (x, y)), (self.input, (x, y))]);
         }
     }
     /// The picture of a carried window, if any of it is on this screen.
@@ -1080,6 +1080,10 @@ impl Overlay {
         (2.0 * self.scale).round().max(2.0) as i32
     }
 
+    /// Where on the desktop the window goes that takes the clicks.
+    fn input_at(&self) -> (i32, i32) {
+        (self.m.x + self.input_bounds.0, self.m.y + self.input_bounds.1)
+    }
     /// Take clicks exactly where there is glass.
     fn mask(&mut self, st: &State) {
         let k = self.scale;
@@ -1111,8 +1115,9 @@ impl Overlay {
         if v != self.region {
             let bounds = smooth_core::layout::input_bounds(&v, self.m.w, self.m.h);
             if bounds != self.input_bounds {
-                win::place(self.input, self.m.x + bounds.0, self.m.y + bounds.1, bounds.2, bounds.3);
                 self.input_bounds = bounds;
+                let (x, y) = self.input_at();
+                win::place(self.input, x, y, bounds.2, bounds.3);
             }
             win::region(self.input, (bounds.0, bounds.1), &v);
             self.region = v;
@@ -1654,6 +1659,38 @@ mod tests {
         let to = |x: i32, y: i32| kept_on(&on, (x - dx, y - dy), window.w, 48);
         assert_eq!(to(2900, 260), (2400, 200), "it does not jump when it is taken");
         assert_eq!(to(2910, 290), (2410, 230));
+    }
+    /// The window that takes the clicks is smaller than the one that draws, and has to stay with its glass.
+    #[test]
+    fn everything_in_a_dragged_window_can_be_clicked() {
+        use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, GetWindowRgn, PtInRegion};
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        let easel = crate::ui::tests::Easel::new();
+        let st = crate::ui::tests::state();
+        win::register().unwrap();
+        let on = Monitor { id: 1, name: String::new(), key: String::new(), x: 0, y: 0, w: 1920, h: 1080, scale: 1.0, primary: true };
+        let mut o = Overlay::window(easel.gfx(), &st, &on, None, Desk::Settings).unwrap();
+        let panel = Panel { what: What::Settings(Page::General), monitor: 1, from: Rect::default() };
+        o.refresh_window(&st, Motion::default(), Some(&panel), views::topic::ALL).unwrap();
+        let dead = |o: &Overlay| -> Vec<String> {
+            let page = &o.sheet.as_ref().unwrap().page;
+            let (area, hwnd, mut at) = (o.sheet.as_ref().unwrap().rect, smooth_platform::util::hwnd(o.input), RECT::default());
+            let region = unsafe { CreateRectRgn(0, 0, 0, 0) };
+            unsafe { GetWindowRect(hwnd, &mut at).unwrap() };
+            unsafe { GetWindowRgn(hwnd, region) };
+            let taken = |r: Rect| {
+                let (x, y) = r.offset(area.x, area.y).center_point();
+                let (x, y) = ((x * o.scale) as i32 + o.m.x, (y * o.scale) as i32 + o.m.y);
+                (at.left..at.right).contains(&x) && (at.top..at.bottom).contains(&y) && unsafe { PtInRegion(region, x - at.left, y - at.top) }.as_bool()
+            };
+            let lost = page.out.spots.iter().filter(|s| !taken(s.r)).map(|s| s.label.clone()).collect();
+            let _ = unsafe { DeleteObject(region.into()) };
+            lost
+        };
+        assert!(o.sheet.as_ref().unwrap().page.out.spots.len() > 19, "every page and the button to close");
+        assert_eq!(dead(&o), [""; 0]);
+        o.shift(o.m.x + 90, o.m.y + 20, &on);
+        assert_eq!(dead(&o), [""; 0], "after it was dragged");
     }
     #[test]
     fn a_window_can_always_be_taken_back() {
