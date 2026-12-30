@@ -563,11 +563,11 @@ pub fn forward(show: isize, input: isize) {
         let _ = SetWindowPos(hwnd(show), Some(hwnd(input)), 0, 0, 0, 0, keep | SWP_NOOWNERZORDER);
     }
 }
-/// Both at once, so that no frame shows them apart.
-pub fn shift(pair: [isize; 2], x: i32, y: i32) {
+/// Both at once, so that no frame shows them apart. Each has a place of its own: the one for clicks is only as large as the glass.
+pub fn shift(pair: [(isize, (i32, i32)); 2]) {
     unsafe {
         let Ok(mut d) = BeginDeferWindowPos(2) else { return };
-        for h in pair {
+        for (h, (x, y)) in pair {
             match DeferWindowPos(d, hwnd(h), None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER) {
                 Ok(n) => d = n,
                 Err(_) => return,

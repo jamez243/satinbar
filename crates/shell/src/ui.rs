@@ -736,6 +736,9 @@ pub mod tests {
             let _queue = unsafe { CreateDispatcherQueueController(queue) }.unwrap();
             Self { gfx: smooth_compose::Gfx::new().unwrap(), _queue }
         }
+        pub fn gfx(&self) -> &Rc<smooth_compose::Gfx> {
+            &self.gfx
+        }
         pub fn draw(&self, st: &State, ctx: Ctx, (w, h): (f32, f32), view: impl FnOnce(&mut Ui)) -> Out {
             let mut out = Out::default();
             let paint = |p: &mut Painter| {
