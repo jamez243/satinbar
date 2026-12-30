@@ -80,8 +80,9 @@ Each has its own alignment (left, center, right), background (glass, shaded, col
 - **Padding.** Blank space. Add as much as you like; right-click it to remove it.
 - **Folders.** Press + in a folder to look for apps. *What is this folder for?* finds the apps that fit, and does so again when you install more. What you take out stays out. *Something else…* asks a model.
   A folder can also stand among the pinned apps: right-click it, choose *Put next to the Start button*, then drag it where you like.
-- **Task Manager.** *Settings → Advanced* installs [Argus](https://github.com/Ray-lea/Argus) with winget. Satinbar then opens it in place of the Task Manager. Switch that off in the same place. Argus is not part of Satinbar.
-- **File explorer.** Under Argus, *Settings → Advanced* offers [Arke](https://github.com/Koimsurai/Arke). If it is on this PC, one click makes Satinbar open folders in it. If not, the button leads to its download page; winget does not have it. Any other program can be chosen above. Arke is not part of Satinbar.
+- **Task Manager.** *Settings → Advanced* has a row for it: *Windows*, *Argus* or *Another one…*. [Argus](https://github.com/Ray-lea/Argus) is there once it is on this PC, and a button installs it with winget. It is not part of Satinbar.
+- **File manager.** The row below does the same with [Arke](https://github.com/Koimsurai/Arke). If it is not on this PC, a button leads to its download page; winget does not have it. It is not part of Satinbar.
+- **Layouts.** *Settings → Bar* draws your bar in each ready-made layout. Click a drawing to change to it, and *Your own* to go back.
 - **System tray shortcuts.** Click the arrow and pin the icons you want to keep in view. A pinned icon leaves the list behind the arrow; Shift and a right click on it brings it back there. Each goes by the name of its program.
 - **Weather in a corner.** *Settings → Areas of the bar → Weather → Show on the bar* takes it away from the clock and puts it at the far left. Drag it anywhere else you like.
 - **Calendar.** Click the date and time.

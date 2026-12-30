@@ -118,6 +118,25 @@ pub fn reg_keys(root: HKEY, path: &str) -> Vec<String> {
 pub fn reg_text(root: HKEY, path: &str, name: &str) -> Option<String> {
     Some(utf16(&reg_bytes(root, path, name)?))
 }
+/// The program that opens folders in place of the Explorer, if somebody made one do that.
+pub fn opens_folders() -> Option<String> {
+    ["Directory", "Folder"].iter().find_map(|class| {
+        let shell = format!(r"Software\Classes\{class}\shell");
+        let verb = reg_text(HKEY_CURRENT_USER, &shell, "").filter(|v| !v.is_empty()).unwrap_or("open".into());
+        first_word(&reg_text(HKEY_CURRENT_USER, &format!(r"{shell}\{verb}\command"), "")?)
+    })
+}
+/// The program of a command line, without its quotes.
+fn first_word(line: &str) -> Option<String> {
+    let line = line.trim();
+    let end = line.to_ascii_lowercase().find(".exe").map(|n| n + 4);
+    let p = match line.strip_prefix('"') {
+        Some(rest) => rest.split('"').next()?,
+        // Without quotes a path with spaces ends where the program does.
+        None => &line[..end?],
+    };
+    (!p.is_empty()).then(|| p.to_string())
+}
 /// Text the way Windows keeps it, up to the first zero.
 pub fn utf16(b: &[u8]) -> String {
     text(&b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect::<Vec<_>>())
@@ -749,6 +768,13 @@ pub fn give_back() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_command_line_starts_with_its_program() {
+        let of = |line| super::first_word(line);
+        assert_eq!(of(r#""C:\My Apps\arke.exe" "%1""#).as_deref(), Some(r"C:\My Apps\arke.exe"));
+        assert_eq!(of(r"C:\My Apps\Arke.EXE %1").as_deref(), Some(r"C:\My Apps\Arke.EXE"));
+        assert_eq!([of(""), of(r#""""#), of("explorer")], [None, None, None]);
+    }
     #[test]
     fn no_whole_drive_goes_to_the_recycle_bin() {
         assert!([r"C:\a.txt", r"D:\Old things\", r"\\server\share\a.txt"].iter().all(|f| super::can_go(f)));
