@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/satinbar.png" width="100%" alt="The icon of Satinbar, a satin ribbon laid in an S, beside its name"></p>
 <p align="center"><b>A taskbar for Windows 11 that you make your own, with one pill that shows what matters now.</b><br>
 It replaces the taskbar, the Start menu, quick settings and Alt+Tab with one small program.</p>
-<p align="center"><a href="https://github.com/jamez243/smooth/releases/latest"><b>Download</b></a> · <a href="docs/GUIDE.md">Guide</a> · <a href="FORK.md">What this fork adds</a> · <a href="CHANGELOG.md">Changes</a></p>
+<p align="center"><a href="https://github.com/jamez243/satinbar/releases/latest"><b>Download</b></a> · <a href="docs/GUIDE.md">Guide</a> · <a href="FORK.md">What this fork adds</a> · <a href="CHANGELOG.md">Changes</a></p>
 
 ![Start and quick settings open above a dark bar: weather, disk and AI limits on the left, folders and apps in the middle, the pill, tray icons and clock on the right](docs/images/desktop.webp)
 
@@ -120,7 +120,7 @@ Brightness works for each screen or for all of them. The calendar can read Googl
 
 ## Get it
 
-1. Download `satinbar.exe` from the [latest release](https://github.com/jamez243/smooth/releases/latest). It needs Windows 11 on x64.
+1. Download `satinbar.exe` from the [latest release](https://github.com/jamez243/satinbar/releases/latest). It needs Windows 11 on x64.
 2. Run it. To look first, run `satinbar.exe --try`.
 3. To keep it, choose *Settings → General → Install*, or run `satinbar.exe --install`.
 
@@ -141,7 +141,7 @@ If Microsoft Defender calls it a trojan, first check that you have the published
 (Get-FileHash .\satinbar.exe -Algorithm SHA256).Hash
 ```
 
-Compare the result with the sum on the [release page](https://github.com/jamez243/smooth/releases).
+Compare the result with the sum on the [release page](https://github.com/jamez243/satinbar/releases).
 
 - If it differs, do not run the file.
 - If it is the same, you can send it to Microsoft as a [suspected false alarm](https://www.microsoft.com/wdsi/filesubmission), with the name Defender gave.
@@ -173,7 +173,7 @@ The rest uses the network only after you set it up:
 
 | | What is sent, and where |
 |---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/jamez243/smooth/releases) |
+| New versions | nothing about you or your computer, to [GitHub](https://github.com/jamez243/satinbar/releases) |
 | AI models | what you ask, to the provider you add |
 | Home Assistant | your key and the thing you switch, to the address you enter |
 | Weather and air | what you type to find your town, then its coordinates, or roughly where you are if you choose that, to [Open-Meteo](https://open-meteo.com) |
@@ -189,7 +189,7 @@ A taskbar sees more than most programs, such as keys and notifications. The guid
 Satinbar is a fork of [Smooth](https://github.com/fursonek/smooth) by [fursonek](https://github.com/fursonek), version 0.7.1. Most of what you see here began there. Thank you!
 
 This fork has been changed since December 2026, and was itself called Smooth until then. [FORK.md](FORK.md) lists what it adds. It leaves out the upright bar of 0.7.0.
-Each night it takes in new versions of the original, unless both changed the same lines. Faults in Satinbar are ours, so please [report them here](https://github.com/jamez243/smooth/issues).
+Each night it takes in new versions of the original, unless both changed the same lines. Faults in Satinbar are ours, so please [report them here](https://github.com/jamez243/satinbar/issues).
 
 ## Licence
 
