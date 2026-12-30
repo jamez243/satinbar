@@ -2,6 +2,9 @@
 <p align="center"><b>A taskbar for Windows 11 that you make your own, with one pill that shows what matters now.</b><br>
 It replaces the taskbar, the Start menu, quick settings and Alt+Tab with one small program.</p>
 <p align="center"><a href="https://github.com/jamez243/satinbar/releases/latest"><b>Download</b></a> · <a href="docs/GUIDE.md">Guide</a> · <a href="FORK.md">What this fork adds</a> · <a href="CHANGELOG.md">Changes</a></p>
+<p align="center"><a href="https://github.com/jamez243/satinbar/releases/latest"><img src="https://img.shields.io/github/v/release/jamez243/satinbar" alt="Release"></a>
+<a href="https://github.com/jamez243/satinbar/actions/workflows/ci.yml"><img src="https://github.com/jamez243/satinbar/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/jamez243/satinbar" alt="License: GPL-3.0"></a></p>
 
 ![Start and quick settings open above a dark bar: weather, disk and AI limits on the left, folders and apps in the middle, the pill, tray icons and clock on the right](docs/images/desktop.webp)
 
