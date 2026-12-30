@@ -1,0 +1,24 @@
+# As little as can be: no Start button, a dot for the pill, and the clock.
+[look]
+glass = "wallpaper"
+border = "off"
+shadows = 0.0
+
+[bar]
+backing = "off"
+height = 32.0
+icon_size = 24.0
+start_button = "hidden"
+order = ["apps", "pill", "status"]
+left = []
+right = ["status"]
+marks = "none"
+skins = { apps = { fill = "none", rise = false }, pill = { fill = "none", rise = false }, status = { fill = "none" } }
+
+[status]
+hidden = ["weather", "network", "sound"]
+two_lines = false
+
+[home]
+idle = "dot"
+chat_inside = false

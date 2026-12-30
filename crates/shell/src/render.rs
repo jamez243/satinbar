@@ -9,7 +9,7 @@ use smooth_compose::{Bitmap, Gfx, Painter};
 use smooth_core::agents::{Agent, Maker, Phase};
 use smooth_core::bluetooth::DeviceKind;
 use smooth_core::color::{rgb, Color, Contrast};
-use smooth_core::config::{Agents, Backing, Config, Edge, Endpoint, Engine, Fill, Idle, Island, Layout, Own, Provider, Purpose, Several, Showing, StartButton, StartSize, PILLS};
+use smooth_core::config::{Agents, Backing, Config, Edge, Endpoint, Engine, Fill, Glass, Idle, Island, Layout, Own, Provider, Purpose, Several, Showing, StartButton, StartSize, PILLS};
 use smooth_core::date::{minutes, Date};
 use smooth_core::edit::TextBox;
 use smooth_core::feeds::{Day, Hour, Sky, Town, Weather};
@@ -743,10 +743,11 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "agent-copilot" => st.agents = Some(vec![Agent { by: Maker::Copilot, ..agent("Dark theme for the settings", Phase::Approval) }]),
-                    "code" => {}
+                    // The lived-in desktop has none.
+                    "code" => st.code = Some(Code { digits: "482913".into(), from: "Messages".into(), copied: false, until: soon }),
                     "status" => {
                         st.code = None;
-                        let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Typer\",\"state\":\"listening\",\"text\":\"Listening…\"}";
+                        let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Type\",\"state\":\"listening\",\"text\":\"Listening…\"}";
                         st.board.say(1, smooth_core::status::parse(line).unwrap(), Instant::now());
                     }
                     "music-line" => st.cfg.pill.progress = true,
@@ -791,6 +792,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     st.code = None;
                 }
                 if mode == "call" {
+                    st.events[0].title = "Catch-up".into();
                     (st.events[0].start, st.events[0].link) = (st.now + 240, Some("https://meet.jit.si/a".into()));
                 }
                 if mode == "next" {
@@ -848,6 +850,8 @@ fn lived(st: &mut State) {
     st.cfg.models.put(Endpoint { id: "a".into(), name: "Muse".into(), provider: Provider::Unsloth, url: "http://localhost:8888/v1".into(), model: "m".into() });
     let model = smooth_core::local::Loaded { name: "Qwen3-8B".into(), id: "m".into(), vram: Some(9 << 30) };
     st.local = Some(Local { name: "Muse".into(), models: vec![model], trouble: None, card: Some((9 << 30, 24 << 30)) });
+    // A cable, and no battery.
+    (st.net.wireless, st.battery) = (false, None);
     tray(st);
     st.cfg.bar.tray_pins = st.tray_exe.iter().skip(1).cloned().collect();
     let more = [
@@ -866,20 +870,23 @@ fn lived(st: &mut State) {
     st.apps.extend(more.into_iter().filter(|m| std::path::Path::new(m.1).exists()).map(|(name, path)| os::apps::App { id: path.into(), name: name.into(), target: path.into(), ..Default::default() }));
     st.apps.sort_by_key(|a| a.name.to_lowercase());
     let id = |name: &str| st.apps.iter().find(|a| a.name == name).map(|a| a.id.clone());
-    st.taskbar_pins = ["Explorer", "Firefox", "Terminal", "VLC", "Inkscape", "Audacity", "Settings"].into_iter().filter_map(id).collect();
+    st.taskbar_pins = ["Explorer", "Terminal", "Settings", "Audacity", "VLC", "Inkscape", "Git", "Firefox"].into_iter().filter_map(id).collect();
+    for apps in [["Chrome", "Microsoft Edge", "Notepad", "Remote Desktop"], ["Task Manager", "Registry Editor", "Git", "Terminal"]] {
+        st.cfg.bar.folders.push(smooth_core::config::Folder { apps: apps.into_iter().filter_map(id).collect(), among: Some(0), ..Default::default() });
+    }
     (st.tasks, st.wins) = (vec![], vec![]);
     (st.owner, st.attention, st.badges, st.numbers) = Default::default();
     for (i, id) in st.taskbar_pins.iter().enumerate() {
         let window = 100 + i as isize;
-        let open = i < 3;
+        let open = [3, 4, 6, 7].contains(&i);
         st.tasks.push(Task { id: id.clone(), windows: if open { vec![window] } else { vec![] }, pinned: true });
         if open {
             st.owner.insert(window, id.clone());
-            let title = ["Pictures", "Ideas for the garden", "~/projects"][i];
+            let title = ["Birdsong", "Holiday film", "~/projects", "Ideas for the garden"][st.wins.len() % 4];
             st.wins.push(os::wins::Win { hwnd: window, title: title.into(), aumid: id.clone(), exe: String::new(), pid: 1, minimized: false, monitor: 1 });
         }
     }
-    st.active = 101;
+    st.active = 107;
     st.opened = st.wins.iter().map(|w| w.hwnd).collect();
     st.switch = st.opened.clone();
     let program = |name: &str| more.iter().find(|m| m.0 == name).map_or(String::new(), |m| m.1.into());
@@ -1056,6 +1063,9 @@ fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32) {
         let g = i as f32 * 1.6;
         p.fill(rect(r.x - g, r.y - g + 5.0, r.w + 2.0 * g, r.h + 2.0 * g), radius + g, Color::BLACK.alpha(shadow));
     }
+    if st.cfg.look.glass == Glass::Solid {
+        p.fill(r, radius, st.pal.solid);
+    }
     p.fill_gradient(r, radius, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
     p.stroke(r, radius, if st.pal.edge.is_some() { 2.0 } else { 1.0 }, st.pal.rim.0);
 }
@@ -1182,6 +1192,9 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
                 let whole = st.cfg.bar.backing == Backing::Always;
                 if whole {
                     let r = edge.place((w, h), Seat { at: -4.0, len: edge.turn((w, h)).0 + 8.0, off: -4.0, deep: layout::strip(st) + 4.0 });
+                    if st.cfg.look.glass == Glass::Solid {
+                        p.fill(r, 0.0, st.pal.solid);
+                    }
                     p.fill_gradient(r, 0.0, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
                     p.stroke(r, 0.0, 1.0, st.pal.rim.0);
                 }

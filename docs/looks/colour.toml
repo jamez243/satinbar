@@ -1,0 +1,17 @@
+# Square corners, and a colour for each part.
+[look]
+glass = "wallpaper"
+corners = 25.0
+border = "off"
+font = "Bahnschrift"
+
+[bar]
+backing = "off"
+height = 40.0
+distance = 6.0
+gap = 2.0
+order = ["cpu", "memory", "network", "apps", "pill", "model", "status"]
+left = ["cpu", "memory", "network"]
+right = ["pill", "model", "status"]
+meters = "compact"
+skins = { cpu = { fill = "colour", colour = "#2f9e8f" }, memory = { fill = "colour", colour = "#e0a93b" }, network = { fill = "colour", colour = "#d9634c" }, apps = { fill = "shade", rise = false }, pill = { fill = "colour", colour = "#f2efe4" }, model = { fill = "outline", colour = "#9ad1a8" }, status = { fill = "shade" } }

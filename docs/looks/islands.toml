@@ -1,0 +1,21 @@
+# Islands of glass that float over the wallpaper.
+[look]
+glass = "live"
+tint = 0.6
+font = "Segoe UI Variable Text"
+
+[bar]
+backing = "off"
+height = 44.0
+gap = 4.0
+distance = 10.0
+start_button = "smooth"
+order = ["weather", "apps", "pill", "cpu", "memory", "status"]
+left = ["weather"]
+right = ["cpu", "memory", "status"]
+meters = "full"
+without = []
+skins = { apps = { rise = false } }
+
+[home]
+chat_inside = false

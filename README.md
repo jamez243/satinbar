@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/images/satinbar.png" width="100%" alt="The icon of Satinbar, a satin ribbon laid in an S, beside its name"></p>
-<p align="center"><b>A taskbar for Windows 11 that you arrange yourself.</b><br>
+<p align="center"><b>A taskbar for Windows 11 that you make your own, with one pill that shows what matters now.</b><br>
 It replaces the taskbar, the Start menu, quick settings and Alt+Tab with one small program.</p>
-<p align="center"><a href="https://github.com/jamez243/smooth/releases/latest"><b>Download</b></a> · <a href="docs/GUIDE.md">Guide</a> · <a href="FORK.md">What this fork adds</a> · <a href="CHANGELOG.md">Changes</a></p>
+<p align="center"><a href="https://github.com/jamez243/satinbar/releases/latest"><b>Download</b></a> · <a href="docs/GUIDE.md">Guide</a> · <a href="FORK.md">What this fork adds</a> · <a href="CHANGELOG.md">Changes</a></p>
 
-![Start and quick settings open above the bar, a dark strip with the weather, meters, pinned apps, the pill, the clock and the model that is loaded](docs/images/desktop.webp)
+![Start and quick settings open above a dark bar: weather, disk and AI limits on the left, folders and apps in the middle, the pill, tray icons and clock on the right](docs/images/desktop.webp)
 
-- **Your order.** Three columns, left, middle and right. Drag things between them, or take them off.
-- **One pill** for music, timers, notifications and events. Click it and it opens.
+- **[The dynamic pill](#the-dynamic-pill)** shows music, timers, messages, calls and more, each when you need it. Click it and it opens.
+- **[Make it yours](#make-it-yours).** Move, restyle or remove almost everything on the bar.
 - **Quick settings** with nine boxes, and you choose what each one does.
 - **AI if you want it**, from a provider or from a model on your own PC. Nothing is sent until you add one.
 - **40 languages**, a dark and a light theme, keyboard control and names for screen readers.
@@ -14,38 +14,70 @@ It replaces the taskbar, the Start menu, quick settings and Alt+Tab with one sma
 
 > **Version 0.7, still young.** Expect rough edges. `satinbar.exe --try` runs it beside your normal taskbar and changes nothing.
 
-## The bar
+## The dynamic pill
 
-![The left and the right half of the bar while music plays](docs/images/bar.webp)
+![The pill in thirteen states: at rest, a song, a focus timer, the volume, a message, the next event, a login code, an agent with a question, a program that listens, a change of headphones, a call to join, a stopwatch and the weather](docs/images/pill.webp)
 
-<p align="center"><sub>The left half of the bar above, the right half below.</sub></p>
+One pill on the bar changes with what is going on, and grows only as much as it needs:
 
-This is one way to set it up: one flat dark strip, meters on the left, apps in the middle, the rest on the right. The other way is a row of separate
-glass islands. You can change the height, the spacing, the background, and the colour and icon of most parts.
+- **Music** with a live sound wave, and the words of the song if you like
+- **Messages**, which you can open or send away from there
+- **Timers**, a stopwatch and focus time
+- **The next event**, with a click to join when it is a video call
+- **Login codes** from a message, ready to copy
+- **Volume, brightness** and Caps Lock, in place of the bubble of Windows
+- **Screenshots and downloads**, to drag straight into a chat or a folder
+- **AI agents** that are done or have a question
+- **Other programs**: any program can [show its status](FORK.md#programs-that-say-what-they-are-doing) there. [Voice Type](https://github.com/jamez243/voice-type) uses it to say when it listens.
 
-<img src="docs/images/arrange.webp" width="820" alt="Settings, Bar: three columns named Left, Center and Right, with the parts of the bar in them">
+<img src="docs/images/home.webp" width="420" align="right" alt="The panel of the pill: music, timer, stash, to-do list, notifications and a line to ask a model">
 
-You can add meters for the processor, memory, graphics card, disks and network, folders of apps, tray icons, virtual desktops, and pills of your own that show what
-an address or a script says. *Modes* keep a different bar for each thing you do, such as work or games.
+**Click it** for the player, the timer, your notifications, your to-do list, what you copied last, and a line to ask a model.
 
-The settings of the bar in these pictures are in [pictures.toml](docs/pictures.toml).
+**Set it up** in *Settings → Dynamic pill*:
 
-## The pill
+- What it says at rest: what comes next, the weather, the date, a greeting, your own words, or only a dot
+- What it may show, and which players it leaves out
+- What a click opens first
+- Whether the chat button is part of it
+- Whether it keeps its width, so that nothing moves when you turn the volume
+- Its place on the bar, its background and its colour
+
+<br clear="right">
+
+## Make it yours
+
+The same program with five sets of settings:
+
+![Five bars: a flat dark strip, floating glass islands, a light strip with the apps on the left, square blocks in different colours, and a bare row of icons with a dot and the clock](docs/images/looks.webp)
+
+The first is the bar in the other pictures ([its settings](docs/pictures.toml)). The other four are in [docs/looks](docs/looks).
+
+**Put things where you want them.** Settings has a column for the left, the middle and the right. Drag parts between them, add them and take them off, or drag them on the bar itself.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/home.webp" alt="The panel of the pill: music, timer, stash, to-do list, notifications and a line to ask a model"></td>
-<td width="50%"><img src="docs/images/pill-music.webp" alt="The pill with the song that plays">
-<img src="docs/images/pill-toast.webp" alt="The pill with a new message">
-<img src="docs/images/pill-status.webp" alt="The pill while a dictation program listens"></td>
+<td width="50%"><img src="docs/images/arrange.webp" alt="Settings, Bar: three columns named Left, Center and Right, with the parts of the bar in them"></td>
+<td width="50%"><img src="docs/images/appearance.webp" alt="Settings, Appearance: theme, background, tint, shadows, corners, border, accent colour and typeface"></td>
 </tr>
 </table>
 
-The pill shows what matters now: a song, a message, a timer, a login code, the next event. Click it for the player, the timer, your notifications, your
-to-do list and what you copied last. You choose which of them comes first.
+| You can change | |
+|---|---|
+| **The bar** | top or bottom, height, spacing, distance from the edge, one strip or separate islands, when it hides, what each screen shows |
+| **Each part** | place, background, colour, icon, what it does under the pointer, and which details it shows |
+| **The look** | dark or light, live glass, wallpaper glass or solid, tint, shadows, round or square corners, border, accent colour, typeface, how things move |
+| **Apps** | size of the icons, dots or lines, names, folders of apps, tray icons on the bar |
+| **Meters** | processor, memory, graphics card, disks, network, screen time, AI limits: with graph, as a ring or as a number |
+| **Start** | the button, where it opens, its size, pinned apps and recent files beside the list, rows, columns and size of the icons |
+| **Quick settings** | what each of the nine boxes does, its name and its icon |
 
-Other programs can [show their status](FORK.md#programs-that-say-what-they-are-doing) there too. [Voice Type](https://github.com/jamez243/voice-type)
-uses it to say when it listens.
+And when that is not enough:
+
+- **Your own pills** show what an address, a script or a sensor in Home Assistant says.
+- **Modes** keep a different bar for each thing you do, such as work or games. One can start with a game.
+- **Themes** save the look as one file to share, and a model can make one from your words.
+- **`config.toml`** holds all of it as plain text. A change counts as soon as you save the file.
 
 ## Start
 
@@ -88,7 +120,7 @@ Brightness works for each screen or for all of them. The calendar can read Googl
 
 ## Get it
 
-1. Download `satinbar.exe` from the [latest release](https://github.com/jamez243/smooth/releases/latest). It needs Windows 11 on x64.
+1. Download `satinbar.exe` from the [latest release](https://github.com/jamez243/satinbar/releases/latest). It needs Windows 11 on x64.
 2. Run it. To look first, run `satinbar.exe --try`.
 3. To keep it, choose *Settings → General → Install*, or run `satinbar.exe --install`.
 
@@ -109,7 +141,7 @@ If Microsoft Defender calls it a trojan, first check that you have the published
 (Get-FileHash .\satinbar.exe -Algorithm SHA256).Hash
 ```
 
-Compare the result with the sum on the [release page](https://github.com/jamez243/smooth/releases).
+Compare the result with the sum on the [release page](https://github.com/jamez243/satinbar/releases).
 
 - If it differs, do not run the file.
 - If it is the same, you can send it to Microsoft as a [suspected false alarm](https://www.microsoft.com/wdsi/filesubmission), with the name Defender gave.
@@ -141,7 +173,7 @@ The rest uses the network only after you set it up:
 
 | | What is sent, and where |
 |---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/jamez243/smooth/releases) |
+| New versions | nothing about you or your computer, to [GitHub](https://github.com/jamez243/satinbar/releases) |
 | AI models | what you ask, to the provider you add |
 | Home Assistant | your key and the thing you switch, to the address you enter |
 | Weather and air | what you type to find your town, then its coordinates, or roughly where you are if you choose that, to [Open-Meteo](https://open-meteo.com) |
@@ -157,7 +189,7 @@ A taskbar sees more than most programs, such as keys and notifications. The guid
 Satinbar is a fork of [Smooth](https://github.com/fursonek/smooth) by [fursonek](https://github.com/fursonek), version 0.7.1. Most of what you see here began there. Thank you!
 
 This fork has been changed since December 2026, and was itself called Smooth until then. [FORK.md](FORK.md) lists what it adds. It leaves out the upright bar of 0.7.0.
-Each night it takes in new versions of the original, unless both changed the same lines. Faults in Satinbar are ours, so please [report them here](https://github.com/jamez243/smooth/issues).
+Each night it takes in new versions of the original, unless both changed the same lines. Faults in Satinbar are ours, so please [report them here](https://github.com/jamez243/satinbar/issues).
 
 ## Licence
 

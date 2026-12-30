@@ -2,7 +2,7 @@
 name: pictures
 on:
   pull_request:
-    paths: [docs/pictures.sh, docs/pictures.toml, docs/images/satin.jpg, crates/shell/src/render.rs, .github/workflows/pictures.yml]
+    paths: [docs/pictures.sh, docs/pictures.toml, docs/images/satin.jpg, "docs/looks/**", crates/shell/src/render.rs, .github/workflows/pictures.yml]
   workflow_dispatch:
 
 permissions:
