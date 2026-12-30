@@ -9,10 +9,12 @@ font = "Google Sans Flex"
 [bar]
 edge = "bottom"
 height = 36.0
-order = ["weather", "disk", "chat", "ai", "apps", "pill", "tray", "status", "model", "cpu", "memory", "network"]
-left = ["network", "chat", "weather", "disk", "ai"]
-right = ["tray", "model", "status", "cpu", "memory", "pill"]
+order = ["weather", "disk", "chat", "ai", "apps", "pill", "tray", "status"]
+left = ["weather", "disk", "chat", "ai"]
+right = ["pill", "tray", "status"]
 distance = 8.0
+meters = "compact"
+disk = "free"
 backing = "always"
 icon_size = 32.0
 gap = 0.0
@@ -25,7 +27,6 @@ without = ["cpu graph", "memory amount"]
 [bar.skins]
 apps = { fill = "none", space = 7.0, zoom = true, rise = false }
 chat = { fill = "none", rise = false, icon = "chat" }
-model = { fill = "outline", rise = false }
 pill = { fill = "none", rise = false }
 pills = { fill = "none", rise = false }
 status = { fill = "none", rise = false, zoom = false }
@@ -43,6 +44,8 @@ number = "fullest"
 count = "left"
 detail = "rings"
 grouped = true
+# In the panel, and not on the bar.
+accounts = { claude = "panel", codex = "panel" }
 
 [home]
 idle = "ask"
