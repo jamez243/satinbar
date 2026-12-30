@@ -934,7 +934,7 @@ impl Overlay {
         let (x, y) = kept_on(on, (x, y), self.m.w, (PAD * self.scale) as i32);
         if (x, y) != (self.m.x, self.m.y) {
             (self.m.x, self.m.y) = (x, y);
-            win::shift([(self.show, (x, y)), (self.input, (x, y))]);
+            win::shift([(self.show, (x, y)), (self.input, self.input_at())]);
         }
     }
     /// The picture of a carried window, if any of it is on this screen.
