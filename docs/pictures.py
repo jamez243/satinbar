@@ -56,7 +56,7 @@ save(gallery, "pill", 1800)
 
 for name, width in {
     "arrange": 1640, "scene-start-beside-calm:start": 1520, "home-busy:home": 1000, "quick-own:quick": 800, "mixer": 800, "calendar": 800,
-    "clips": 1520, "widget-ai:limits": 1000, "local": 1000, "settings-look:appearance": 1640,
+    "clips": 1520, "widget-ai:limits": 1000, "local": 1000, "opacity-settings:appearance": 1640,
 }.items():
     source, _, target = name.partition(":")
     picture = load(source)
