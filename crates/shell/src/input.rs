@@ -1026,7 +1026,7 @@ impl App {
                 self.st.size = Some(General::size_at(v));
                 self.dirty |= topic::VIEW;
             }
-            Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
+            Slide::Tint => self.set(|c| c.look.tint = (v * 20.0).round() / 20.0),
             Slide::Wheel => self.mix(|w| w.hsl = (v * 360.0, if w.hsl.1 < 0.05 { 1.0 } else { w.hsl.1 }, w.hsl.2.clamp(0.15, 0.9))),
             Slide::Light => self.mix(|w| w.hsl.2 = v),
             Slide::Growth => self.set(|c| c.bar.growth = ((Bar::GROWTH_MIN + (Bar::GROWTH_MAX - Bar::GROWTH_MIN) * v) * 20.0).round() / 20.0),

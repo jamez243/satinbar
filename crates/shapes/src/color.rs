@@ -164,6 +164,8 @@ pub struct Palette {
     pub on_accent: Color,
     /// Glass tint, top and bottom.
     pub tint: (Color, Color),
+    /// The same for the bar itself, which may be entirely clear.
+    pub bar: (Color, Color),
     /// The opaque fallback when Windows' transparency effects are off.
     pub solid: Color,
     /// The border of the glass, top and bottom.
@@ -175,14 +177,29 @@ pub struct Palette {
     pub bad: Color,
 }
 
+/// The lower end of the glass is a little denser, except where it is clear or solid.
+fn lower(k: f32, more: f32) -> f32 {
+    (k + more.min(k)).min(k.max(0.97))
+}
+
 impl Palette {
+    /// Panels hold too much text to be any clearer than this.
+    pub const PANEL_LEAST: f32 = 0.3;
+
+    /// The colours for the glass of the bar.
+    pub fn of_bar(&self) -> Self {
+        Self { tint: self.bar, ..*self }
+    }
+    /// `strength`: 0 is clear, 1 is solid.
     pub fn new(dark: bool, accent: Color, strength: f32) -> Self {
         let (h, _, _) = accent.hsl();
-        let strength = strength.clamp(0.3, 0.95);
+        let strength = strength.clamp(0.0, 1.0);
+        let panel = strength.max(Self::PANEL_LEAST);
         let on_accent = if accent.contrast(rgb(0x101014)) >= accent.contrast(Color::WHITE) { rgb(0x101014) } else { Color::WHITE };
         if dark {
             let base = Color::from_hsl(h, 0.16, 0.075);
             let deep = Color::from_hsl(h, 0.20, 0.055);
+            let glass = |k: f32| (base.alpha(k), deep.alpha(lower(k, 0.08)));
             Self {
                 dark,
                 text: rgb(0xf6f6f8),
@@ -196,7 +213,8 @@ impl Palette {
                 line: Color::WHITE.alpha(0.09),
                 accent,
                 on_accent,
-                tint: (base.alpha(strength), deep.alpha((strength + 0.08).min(0.97))),
+                tint: glass(panel),
+                bar: glass(strength),
                 solid: Color::from_hsl(h, 0.10, 0.09),
                 rim: (Color::WHITE.alpha(0.16), Color::WHITE.alpha(0.048)),
                 edge: None,
@@ -206,8 +224,14 @@ impl Palette {
             }
         } else {
             // White glass needs more body than black, or a dark wallpaper makes it look dirty.
-            let strength = 1.0 - (1.0 - strength) * 0.62;
+            let body = |k: f32| 1.0 - (1.0 - k) * 0.62;
             let base = Color::from_hsl(h, 0.30, 0.97);
+            let deep = base.mix(Color::from_hsl(h, 0.35, 0.9), 0.6);
+            let glass = |k: f32| {
+                // Below what panels have it goes evenly down to nothing.
+                let k = if k < Self::PANEL_LEAST { body(Self::PANEL_LEAST) * k / Self::PANEL_LEAST } else { body(k) };
+                (base.alpha(k), deep.alpha(lower(k, 0.06)))
+            };
             let mut accent = accent;
             while accent.contrast(Color::WHITE) < 4.5 {
                 accent = accent.mix(Color::BLACK, 0.06);
@@ -225,7 +249,8 @@ impl Palette {
                 line: Color::BLACK.alpha(0.08),
                 accent,
                 on_accent: Color::WHITE,
-                tint: (base.alpha(strength), base.mix(Color::from_hsl(h, 0.35, 0.9), 0.6).alpha((strength + 0.06).min(0.97))),
+                tint: glass(panel),
+                bar: glass(strength),
                 solid: Color::from_hsl(h, 0.16, 0.95),
                 rim: (Color::WHITE.alpha(0.7), Color::WHITE.alpha(0.21)),
                 edge: None,
@@ -254,6 +279,7 @@ impl Palette {
             accent,
             on_accent,
             tint: (c.window, c.window),
+            bar: (c.window, c.window),
             solid: c.window,
             rim: (c.text, c.text),
             edge: Some(c.text),
@@ -315,6 +341,19 @@ mod tests {
         }
     }
     #[test]
+    fn the_bar_goes_from_clear_to_solid_and_panels_do_not() {
+        for dark in [true, false] {
+            let at = |k| Palette::new(dark, rgb(0x7aa2ff), k);
+            assert_eq!((at(0.0).bar.0.a, at(0.0).bar.1.a), (0.0, 0.0));
+            assert_eq!((at(1.0).bar.0.a, at(1.0).bar.1.a), (1.0, 1.0));
+            assert_eq!(at(0.0).tint, at(Palette::PANEL_LEAST).tint, "panels can still be read");
+            assert_eq!(at(0.0).of_bar().tint, at(0.0).bar);
+            let all: Vec<_> = (0..=20).map(|n| at(n as f32 / 20.0)).collect();
+            assert!(all.windows(2).all(|w| w[0].bar.0.a < w[1].bar.0.a && w[0].bar.1.a <= w[1].bar.1.a), "every step shows");
+            assert!(all.iter().filter(|p| p.bar.0.a >= p.tint.0.a).all(|p| p.bar == p.tint), "one look for both from there on");
+        }
+    }
+    #[test]
     fn a_contrast_theme_stays_readable() {
         let theme = |[window, text, highlight, highlight_text, link]: [u32; 5]| Contrast {
             window: rgb(window),
@@ -336,7 +375,7 @@ mod tests {
                 assert!(ink.contrast(p.solid) >= 4.5, "{t:x?}: {}", ink.contrast(p.solid));
             }
             assert!(p.text.contrast(p.track) >= 4.5 && p.on_accent.contrast(p.accent) >= 4.5, "{t:x?}");
-            assert!([p.tint.0, p.tint.1, p.rim.0, p.rim.1, p.card, p.track].iter().all(|c| c.a == 1.0), "nothing shines through");
+            assert!([p.tint.0, p.tint.1, p.bar.0, p.bar.1, p.rim.0, p.rim.1, p.card, p.track].iter().all(|c| c.a == 1.0), "nothing shines through");
         }
         // One made by hand, with a highlight and links nobody could see.
         let p = Palette::contrast(theme([0x000000, 0xffffff, 0x101010, 0x202020, 0x000033]));

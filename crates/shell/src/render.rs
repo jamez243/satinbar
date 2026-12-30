@@ -1057,7 +1057,7 @@ fn agent(title: &str, phase: Phase) -> Agent {
     Agent { id: title.into(), title: title.into(), project: "Notes".into(), run: String::new(), phase, by: Maker::T3, within: vec![] }
 }
 
-fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32) {
+fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32, tint: (Color, Color)) {
     let shadow = if st.pal.edge.is_some() { 0.0 } else { st.cfg.look.shadows / 100.0 } * if st.pal.dark { 0.018 } else { 0.007 };
     for i in (1..=14).rev().filter(|_| shadow > 0.0) {
         let g = i as f32 * 1.6;
@@ -1066,7 +1066,7 @@ fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32) {
     if st.cfg.look.glass == Glass::Solid {
         p.fill(r, radius, st.pal.solid);
     }
-    p.fill_gradient(r, radius, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
+    p.fill_gradient(r, radius, &[(0.0, tint.0), (1.0, tint.1)], false);
     p.stroke(r, radius, if st.pal.edge.is_some() { 2.0 } else { 1.0 }, st.pal.rim.0);
 }
 
@@ -1195,7 +1195,7 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
                     if st.cfg.look.glass == Glass::Solid {
                         p.fill(r, 0.0, st.pal.solid);
                     }
-                    p.fill_gradient(r, 0.0, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
+                    p.fill_gradient(r, 0.0, &[(0.0, st.pal.bar.0), (1.0, st.pal.bar.1)], false);
                     p.stroke(r, 0.0, 1.0, st.pal.rim.0);
                 }
                 // The picture only shows the part of the screen at that edge.
@@ -1210,7 +1210,7 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
                     let radius = views::radius(st, &what, (r.w, r.h));
                     match views::coat(st, &what) {
                         None if whole => {}
-                        None => glass(p, st, r, radius),
+                        None => glass(p, st, r, radius, st.pal.bar),
                         Some(coat) => {
                             if let Some(c) = coat.tint {
                                 p.fill(r, radius, c);
@@ -1224,13 +1224,13 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
                 }
                 if let Some((r, what)) = &beside {
                     let r = r.offset(cut.0, cut.1);
-                    glass(p, st, r, views::radius(st, what, (r.w, r.h)));
+                    glass(p, st, r, views::radius(st, what, (r.w, r.h)), st.pal.tint);
                     view(p, st, ctx, what, r, scroll);
                 }
             }
             Some(x) => {
                 let r = rect(40.0, 40.0, w - 80.0, h - 80.0);
-                glass(p, st, r, views::radius(st, x, (r.w, r.h)));
+                glass(p, st, r, views::radius(st, x, (r.w, r.h)), st.pal.tint);
                 view(p, st, ctx, x, r, scroll);
                 if let Some(f) = st.start_folder().filter(|_| *x == What::Start) {
                     let sheet = What::StartFolder(f.id);
@@ -1238,7 +1238,7 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], open: Option<&What>, screen: 
                     let folder = r.center(w, h);
                     let radius = views::radius(st, &sheet, (w, h));
                     p.fill(folder, radius, st.pal.tint.0.alpha(1.0));
-                    glass(p, st, folder, radius);
+                    glass(p, st, folder, radius, st.pal.tint);
                     view(p, st, ctx, &sheet, folder, scroll);
                 }
             }

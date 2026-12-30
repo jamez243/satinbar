@@ -268,6 +268,14 @@ pub fn coat(st: &State, w: &What) -> Option<smooth_compose::glass::Coat> {
         _ => None,
     }
 }
+/// The colours its glass is made with.
+pub fn glass(st: &State, w: &What) -> smooth_core::color::Palette {
+    if matches!(w, What::Island(_)) {
+        st.pal.of_bar()
+    } else {
+        st.pal
+    }
+}
 /// Corner radius of glass of that size.
 pub fn radius(st: &State, what: &What, (w, h): (f32, f32)) -> f32 {
     let round = match what {

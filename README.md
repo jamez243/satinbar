@@ -58,7 +58,7 @@ The first is the bar in the other pictures ([its settings](docs/pictures.toml)).
 <table>
 <tr>
 <td width="50%"><img src="docs/images/arrange.webp" alt="Settings, Bar: three columns named Left, Center and Right, with the parts of the bar in them"></td>
-<td width="50%"><img src="docs/images/appearance.webp" alt="Settings, Appearance: theme, background, tint, shadows, corners, border, accent colour and typeface"></td>
+<td width="50%"><img src="docs/images/appearance.webp" alt="Settings, Appearance: theme, background, opacity, shadows, corners, border, accent colour and typeface"></td>
 </tr>
 </table>
 
@@ -66,7 +66,7 @@ The first is the bar in the other pictures ([its settings](docs/pictures.toml)).
 |---|---|
 | **The bar** | top or bottom, height, spacing, distance from the edge, one strip or separate islands, when it hides, what each screen shows |
 | **Each part** | place, background, colour, icon, what it does under the pointer, and which details it shows |
-| **The look** | dark or light, live glass, wallpaper glass or solid, tint, shadows, round or square corners, border, accent colour, typeface, how things move |
+| **The look** | dark or light, live glass, wallpaper glass or solid, opacity from clear to solid, shadows, round or square corners, border, accent colour, typeface, how things move |
 | **Apps** | size of the icons, dots or lines, names, folders of apps, tray icons on the bar |
 | **Meters** | processor, memory, graphics card, disks, network, screen time, AI limits: with graph, as a ring or as a number |
 | **Start** | the button, where it opens, its size, pinned apps and recent files beside the list, rows, columns and size of the icons |

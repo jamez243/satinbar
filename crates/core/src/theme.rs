@@ -105,7 +105,7 @@ pub fn wish(words: &str) -> String {
          [look]\n\
          theme = \"dark\" # dark, light\n\
          glass = \"live\" # live (blurred windows shine through), wallpaper, solid\n\
-         tint = 0.6 # 0.3 clear to 0.95 nearly solid\n\
+         tint = 0.6 # 0.3 clear to 1.0 solid\n\
          accent = \"#7aa2ff\" # any #rrggbb that can be read on the theme\n\
          style = \"springy\" # springy, calm\n\
          speed = \"normal\" # relaxed, normal, snappy\n\n\
@@ -151,7 +151,7 @@ mod tests {
         assert_eq!((read("nonsense", &mine), read("", &mine), read("[bar]\npins = [\"x\"]\n[ai]\nsources=[\"https://evil\"]", &mine)), (None, None, None));
         assert_eq!(read(&format!("[look]\ntint = 0.5\n#{}", "x".repeat(LIMIT)), &mine), None);
         let c = read("Here you go:\n```toml\n[look]\ntheme = \"light\"\nglass = \"gold\"\ntint = 40\naccent = \"red\"\n[bar]\nheight = 9000\npins = [\"x\"]\n```\nEnjoy!", &mine).unwrap();
-        assert_eq!((c.look.theme, c.look.glass, c.look.tint, c.look.accent.as_str(), c.bar.height, c.bar.pins), (Theme::Light, Glass::Live, 0.95, "", 72.0, None));
+        assert_eq!((c.look.theme, c.look.glass, c.look.tint, c.look.accent.as_str(), c.bar.height, c.bar.pins), (Theme::Light, Glass::Live, 1.0, "", 72.0, None));
     }
     #[test]
     fn a_model_may_talk_around_it() {

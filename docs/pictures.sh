@@ -25,6 +25,10 @@ styled islands 'looks\plum.jpg' '#e8708f'
 styled light 'looks\pale.jpg' '#2f6f8f' light
 styled colour 'looks\green.jpg' '#9ad1a8'
 styled little 'images\satin.jpg' '#7389a7'
+# The bar on live glass, from clear to solid.
+for part in 0.0 0.3 0.6 1.0; do
+  draw "opacity-$part" bar calm screen=1600x900 scale=2 "set=look.glass='live'" "set=look.tint=$part"
+done
 # What the pill can say.
 for pill in ask music timer toast next code volume status agent call weather download stopwatch agents output; do
   draw "says-$pill" "pill-$pill" scale=2.5 screen=2560x1440 calm &
