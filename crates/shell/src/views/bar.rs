@@ -1439,18 +1439,22 @@ fn chat_last(st: &State) -> bool {
 fn pill(f: &mut Flow, st: &State, ctx: Ctx) {
     let now = st.pill(ctx.monitor);
     // What comes up only for a moment stays as wide as what was there, so that the neighbours keep their places.
-    let wide = if matches!(now, Pill::Volume | Pill::Light | Pill::Keyboard | Pill::Hint) {
-        let mut below = Flow { ui: None, sh: f.sh, c: f.c, x: 0.0, h: f.h };
-        says(&mut below, st, ctx, st.pill_below(ctx.monitor), 0.0);
-        below.x.ceil()
-    } else {
-        0.0
+    let (sh, c, h) = (f.sh, f.c, f.h);
+    let width = |what: Pill, wide: f32| {
+        let mut f = Flow { ui: None, sh, c, x: 0.0, h };
+        says(&mut f, st, ctx, what, wide);
+        f.x.ceil()
     };
+    let wide = if matches!(now, Pill::Volume | Pill::Light | Pill::Keyboard | Pill::Hint) { width(st.pill_below(ctx.monitor), 0.0) } else { 0.0 };
+    // Room on both sides of what is narrower than the volume.
+    let room = if st.cfg.pill.wide { ((width(Pill::Volume, 0.0) - width(now.clone(), wide)) / 2.0).max(0.0) } else { 0.0 };
     let (inside, last) = (chat_inside(st), chat_last(st));
     if inside && !last {
         chat_button(f, st, 3.0);
     }
+    f.gap(room);
     says(f, st, ctx, now, wide);
+    f.gap(room);
     if inside && last {
         chat_button(f, st, -3.0);
     }
@@ -1885,6 +1889,26 @@ mod tests {
             }
             st.volume_until = None;
         }
+    }
+    #[test]
+    fn a_wide_pill_has_room_for_the_volume_already() {
+        use super::*;
+        let gfx = smooth_compose::Gfx::fonts().unwrap();
+        let ctx = Ctx { apps: 0, monitor: 1, w: 1920.0, h: 1080.0 };
+        let mut st = State::new(Default::default(), plain());
+        st.cfg.home.idle = Idle::Words;
+        let mut widths = |words: &str, wide: bool| {
+            (st.cfg.home.words, st.cfg.pill.wide, st.volume_until) = (words.into(), wide, None);
+            let before = pill_width(&st, &gfx, ctx);
+            st.volume_until = Some(std::time::Instant::now() + std::time::Duration::from_secs(60));
+            (before, pill_width(&st, &gfx, ctx))
+        };
+        let (narrow, grown) = widths("Ask Muse", false);
+        assert!(narrow < grown);
+        let (before, after) = widths("Ask Muse", true);
+        assert!((before - after).abs() <= 2.0 && (after - grown).abs() <= 2.0, "{before} {after} {grown}");
+        // Long words need no more than they had.
+        assert_eq!(widths("Something much longer than the volume is", true), widths("Something much longer than the volume is", false));
     }
     #[test]
     fn the_island_of_the_desktops_stays_as_wide_whichever_is_shown() {

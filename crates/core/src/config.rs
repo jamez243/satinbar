@@ -1372,6 +1372,8 @@ pub struct PillCfg {
     pub player: bool,
     /// The words of the song, line by line. They come from the internet.
     pub lyrics: bool,
+    /// Never narrower than the volume needs, so that it does not grow when the wheel turns.
+    pub wide: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1757,7 +1759,7 @@ impl Default for Status {
 }
 impl Default for PillCfg {
     fn default() -> Self {
-        Self { brightness: true, changes: false, music: true, quiet: vec![], keys: true, progress: false, player: false, lyrics: false }
+        Self { brightness: true, changes: false, music: true, quiet: vec![], keys: true, progress: false, player: false, lyrics: false, wide: false }
     }
 }
 fn no() -> bool {
