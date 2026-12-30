@@ -743,7 +743,8 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "agent-copilot" => st.agents = Some(vec![Agent { by: Maker::Copilot, ..agent("Dark theme for the settings", Phase::Approval) }]),
-                    "code" => {}
+                    // The lived-in desktop has none.
+                    "code" => st.code = Some(Code { digits: "482913".into(), from: "Messages".into(), copied: false, until: soon }),
                     "status" => {
                         st.code = None;
                         let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Type\",\"state\":\"listening\",\"text\":\"Listening…\"}";
@@ -791,6 +792,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     st.code = None;
                 }
                 if mode == "call" {
+                    st.events[0].title = "Catch-up".into();
                     (st.events[0].start, st.events[0].link) = (st.now + 240, Some("https://meet.jit.si/a".into()));
                 }
                 if mode == "next" {
