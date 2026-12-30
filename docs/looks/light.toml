@@ -1,0 +1,12 @@
+# Light, apps on the left as in older Windows, meters as numbers.
+[look]
+font = "Segoe UI Variable Text"
+
+[bar]
+height = 40.0
+order = ["apps", "pill", "network", "disk", "model", "tray", "status"]
+left = ["apps"]
+right = ["network", "disk", "model", "tray", "status"]
+meters = "number"
+marks = "lines"
+skins = { apps = { fill = "none", rise = false }, pill = { fill = "shade", rise = false }, pills = { fill = "none", rise = false }, tray = { fill = "none" }, status = { fill = "none" }, network = { fill = "none" } }

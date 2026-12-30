@@ -746,7 +746,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     "code" => {}
                     "status" => {
                         st.code = None;
-                        let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Typer\",\"state\":\"listening\",\"text\":\"Listening…\"}";
+                        let line = "{\"v\":1,\"type\":\"status\",\"app\":\"Voice Type\",\"state\":\"listening\",\"text\":\"Listening…\"}";
                         st.board.say(1, smooth_core::status::parse(line).unwrap(), Instant::now());
                     }
                     "music-line" => st.cfg.pill.progress = true,
