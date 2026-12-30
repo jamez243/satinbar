@@ -1232,10 +1232,10 @@ impl Surface {
         if matches!(what, What::Menu(_) | What::StartFolder(_)) {
             glass.over()?;
         }
-        glass.style(style, &cx.st.pal)?;
+        glass.style(style, &views::glass(cx.st, what))?;
         glass.set_anchor(anchor.0, anchor.1)?;
         let mut s = Surface { what: what.clone(), key: views::key(cx.st, what, cx.ctx.monitor), swapped: false, page: Page::new(cx, &glass)?, glass, old: vec![], rect: r };
-        s.glass.coat(views::coat(cx.st, what), &cx.st.pal)?;
+        s.glass.coat(views::coat(cx.st, what), &views::glass(cx.st, what))?;
         s.glass.move_to(s.shape(cx, r), None)?;
         s.page.start = matches!(what, What::Settings(_)).then(|| cx.st.resume.take()).flatten();
         s.page.paint(cx, &s.glass, what, r, false)?;
@@ -1320,7 +1320,7 @@ impl Surface {
             self.page.paint(cx, &self.glass, what, r, false)?;
         }
         self.rect = r;
-        self.glass.coat(views::coat(cx.st, what), &cx.st.pal)?;
+        self.glass.coat(views::coat(cx.st, what), &views::glass(cx.st, what))?;
         self.glass.move_to(self.shape(cx, r), spring)
     }
     /// Come out of the button it belongs to, the way panels grow out of the pill.
@@ -1347,8 +1347,9 @@ impl Surface {
     }
     /// Colours or sizes changed: start over, without a transition, at the same place.
     pub fn redo(&mut self, cx: &Cx, style: &GlassStyle) -> Result<()> {
-        self.glass.style(style, &cx.st.pal)?;
-        self.glass.coat(views::coat(cx.st, &self.what), &cx.st.pal)?;
+        let p = views::glass(cx.st, &self.what);
+        self.glass.style(style, &p)?;
+        self.glass.coat(views::coat(cx.st, &self.what), &p)?;
         for (p, _) in self.old.drain(..) {
             p.remove(&self.glass);
         }

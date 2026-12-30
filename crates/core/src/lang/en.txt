@@ -28,6 +28,8 @@
 @add_midday = noon
 @add_tonight = tonight
 Islands = Layouts
+Tint = Bar opacity
+How strongly the glass is coloured = 0% is clear glass, 100% is one solid colour.
 Lock the layout = Lock the bar
 Islands and apps stay where they are = Nothing on the bar can be dragged out of place
 The islands you see at the start come back to their places = The parts Smooth came with, in their first places. Your pinned apps stay

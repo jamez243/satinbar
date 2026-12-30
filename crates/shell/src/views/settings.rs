@@ -447,6 +447,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "look.theme",
             "look.glass",
             "look.tint",
+            "look.panels",
             "look.shadows",
             "look.corners",
             "look.border",
@@ -796,10 +797,15 @@ fn look(l: &mut List) {
         } else {
             l.note(tr("Transparency effects are switched off in Windows, so the glass is solid."));
         }
-        if let Some(q) = l.row(tr("Tint"), tr("How strongly the glass is coloured"), 230.0) {
-            let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
-            l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
-        }
+        let idle = if !st.look.transparency {
+            Some(tr("Does nothing now: transparency effects are off in Windows."))
+        } else {
+            (cfg.look.glass == Glass::Solid).then(|| tr("Does nothing now: Background is Solid. Pick Live or Wallpaper above."))
+        };
+        l.measure(tr("Tint"), idle.unwrap_or(tr("How strongly the glass is coloured")), &percent((cfg.look.tint * 100.0).round()), cfg.look.tint, Slide::Tint);
+        let ((least, most), panels) = (Look::PANELS, cfg.look.of_panels());
+        let says = idle.unwrap_or(tr("Home, Settings, Start and menus. It stops at 30%, so you can always read them."));
+        l.measure(tr("Window opacity"), says, &percent((panels * 100.0).round()), (panels - least) / (most - least), Slide::Panels);
         l.amount(tr("Shadows"), &percent(cfg.look.shadows), cfg.look.shadows / 100.0, Slide::Shadows);
     }
     l.amount(tr("Round corners"), &percent(cfg.look.corners), cfg.look.corners / 100.0, Slide::Corners);
@@ -2021,7 +2027,7 @@ mod tests {
         // A key that was renamed would not be reset any more.
         for name in on_pages {
             let (section, key) = name.split_once('.').unwrap();
-            assert!(!first[section][key].is_null(), "{name}");
+            assert!(first[section].get(key).is_some(), "{name}");
         }
     }
 }

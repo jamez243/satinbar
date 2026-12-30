@@ -6,8 +6,11 @@ use toml::{Table, Value};
 /// No honest look is longer.
 pub const LIMIT: usize = 64 * 1024;
 /// What belongs to a look, by section of the settings.
-const PARTS: [(&str, &[&str]); 3] =
-    [("general", &["size"]), ("look", &["theme", "glass", "tint", "accent", "font", "style", "speed", "marquee", "album_colour"]), ("bar", &["edge", "height", "full", "magnify", "labels", "skins"])];
+const PARTS: [(&str, &[&str]); 3] = [
+    ("general", &["size"]),
+    ("look", &["theme", "glass", "tint", "panels", "accent", "font", "style", "speed", "marquee", "album_colour"]),
+    ("bar", &["edge", "height", "full", "magnify", "labels", "skins"]),
+];
 
 pub fn write(cfg: &Config) -> String {
     let mut cfg = cfg.clone();
@@ -44,6 +47,10 @@ pub fn read(text: &str, cfg: &Config) -> Option<Config> {
         }
     }
     let mut new: Config = Value::Table(now).try_into().ok()?;
+    // A look from when there was one number for both.
+    if theirs.get("look").is_some_and(|l| l.get("tint").is_some() && l.get("panels").is_none()) {
+        new.look.panels = None;
+    }
     if theirs.get("bar").and_then(|b| b.get("skins")).is_some() {
         new.bar.skins.values_mut().for_each(plain_icon);
     }
@@ -105,7 +112,7 @@ pub fn wish(words: &str) -> String {
          [look]\n\
          theme = \"dark\" # dark, light\n\
          glass = \"live\" # live (blurred windows shine through), wallpaper, solid\n\
-         tint = 0.6 # 0.3 clear to 0.95 nearly solid\n\
+         tint = 0.6 # 0.3 clear to 1.0 solid\n\
          accent = \"#7aa2ff\" # any #rrggbb that can be read on the theme\n\
          style = \"springy\" # springy, calm\n\
          speed = \"normal\" # relaxed, normal, snappy\n\n\
@@ -151,7 +158,12 @@ mod tests {
         assert_eq!((read("nonsense", &mine), read("", &mine), read("[bar]\npins = [\"x\"]\n[ai]\nsources=[\"https://evil\"]", &mine)), (None, None, None));
         assert_eq!(read(&format!("[look]\ntint = 0.5\n#{}", "x".repeat(LIMIT)), &mine), None);
         let c = read("Here you go:\n```toml\n[look]\ntheme = \"light\"\nglass = \"gold\"\ntint = 40\naccent = \"red\"\n[bar]\nheight = 9000\npins = [\"x\"]\n```\nEnjoy!", &mine).unwrap();
-        assert_eq!((c.look.theme, c.look.glass, c.look.tint, c.look.accent.as_str(), c.bar.height, c.bar.pins), (Theme::Light, Glass::Live, 0.95, "", 72.0, None));
+        assert_eq!((c.look.theme, c.look.glass, c.look.tint, c.look.accent.as_str(), c.bar.height, c.bar.pins), (Theme::Light, Glass::Live, 1.0, "", 72.0, None));
+        let mut apart = mine.clone();
+        apart.look.panels = Some(0.4);
+        assert_eq!(read("[look]\ntint = 0.8", &apart).unwrap().look.of_panels(), 0.8, "one number is for both");
+        assert_eq!(read("[look]\ntint = 0.1\npanels = 0.0", &apart).unwrap().look.of_panels(), 0.3);
+        assert_eq!(read(&write(&apart), &mine).unwrap().look.panels, Some(0.4));
     }
     #[test]
     fn a_model_may_talk_around_it() {

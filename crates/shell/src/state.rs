@@ -373,6 +373,7 @@ pub enum Slide {
     App(String),
     Seek,
     Tint,
+    Panels,
     /// Of the bar.
     Height,
     /// Between the things in a part of the bar, by its key.
@@ -1284,7 +1285,7 @@ impl State {
         let accent = smooth_core::color::rgb(0x7aa2f7);
         let now = os::util::local_now();
         State {
-            pal: Palette::new(true, accent, cfg.look.tint),
+            pal: Palette::new(true, accent, (cfg.look.tint, cfg.look.of_panels())),
             cfg,
             look,
             rtl: false,
@@ -1471,7 +1472,7 @@ impl State {
             return;
         }
         let look = &self.cfg.look;
-        self.pal = Palette::new(dark, accent, look.tint);
+        self.pal = Palette::new(dark, accent, (look.tint, look.of_panels()));
         let line = match look.border {
             Border::Normal => return,
             Border::Clear if dark => Color::WHITE.alpha(0.45),

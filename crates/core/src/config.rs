@@ -571,8 +571,10 @@ pub struct Switcher {
 pub struct Look {
     pub theme: Theme,
     pub glass: Glass,
-    /// 0.3 (clear) – 0.95 (nearly solid).
+    /// The glass of the bar: 0 (clear) – 1 (solid).
     pub tint: f32,
+    /// The glass of the panels, 0.3 – 1. Without it they are like the bar.
+    pub panels: Option<f32>,
     /// How dark the shadows are, in per cent. At 0 there are none.
     pub shadows: f32,
     /// How round the corners of islands and panels are, in per cent. At 0 they are square.
@@ -1658,12 +1660,21 @@ impl Default for General {
         }
     }
 }
+impl Look {
+    pub const PANELS: (f32, f32) = (crate::color::Palette::PANEL_LEAST, 1.0);
+
+    /// How dense the glass of the panels is.
+    pub fn of_panels(&self) -> f32 {
+        self.panels.unwrap_or(self.tint).clamp(Self::PANELS.0, Self::PANELS.1)
+    }
+}
 impl Default for Look {
     fn default() -> Self {
         Self {
             theme: Theme::Auto,
             glass: Glass::Live,
             tint: 0.62,
+            panels: None,
             shadows: 100.0,
             corners: 100.0,
             border: Border::Normal,
@@ -2007,7 +2018,8 @@ impl Config {
         self.repair_boxes();
         self.general.screens.retain(|_, k| k.is_finite() && *k != 1.0);
         self.general.screens.values_mut().for_each(|k| *k = k.clamp(0.5, 2.0));
-        self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
+        self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.0, 1.0) } else { 0.62 };
+        self.look.panels = self.look.panels.filter(|k| k.is_finite()).map(|k| k.clamp(Look::PANELS.0, Look::PANELS.1));
         for part in [&mut self.look.shadows, &mut self.look.corners] {
             *part = if part.is_finite() { part.clamp(0.0, 100.0).round() } else { 100.0 };
         }
@@ -2791,7 +2803,7 @@ mod tests {
     #[test]
     fn values_are_clamped() {
         let c = Config::parse("[look]\ntint = 9.0\naccent = \"red\"\n[alerts]\nseconds = 0\n");
-        assert_eq!((c.look.tint, c.look.accent.as_str(), c.alerts.seconds), (0.95, "", 2));
+        assert_eq!((c.look.tint, c.look.accent.as_str(), c.alerts.seconds), (1.0, "", 2));
         for (key, part) in [("shadows", (|l| l.shadows) as fn(&Look) -> f32), ("corners", |l| l.corners)] {
             let of = |v: &str| part(&Config::parse(&format!("[look]\n{key} = {v}")).look);
             assert_eq!(["0", "35.4", "-3", "1000.0", "nan", "\"dark\""].map(of), [0.0, 35.0, 0.0, 100.0, 100.0, 100.0]);
